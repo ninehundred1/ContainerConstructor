@@ -12,14 +12,11 @@ RUN apk add --no-cache \
     make \
     g++
 
-# Install pnpm
-RUN npm install -g pnpm@8
-
 # Copy package files
-COPY package.json pnpm-lock.yaml* ./
+COPY package.json package-lock.json* ./
 
-# Install dependencies (will be done when package.json exists)
-RUN if [ -f package.json ]; then pnpm install; fi
+# Install dependencies with legacy peer deps to avoid conflicts
+RUN if [ -f package.json ]; then npm install --legacy-peer-deps; fi
 
 # Copy project files
 COPY . .
@@ -28,4 +25,4 @@ COPY . .
 EXPOSE 5173
 
 # Start development server
-CMD ["pnpm", "dev", "--host", "0.0.0.0"]
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

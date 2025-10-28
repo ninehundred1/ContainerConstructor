@@ -3,7 +3,18 @@
 {% block title %}3D Configurator - GH Containers{% endblock %}
 
 {% block content %}
-<div class="h-screen">
+<style>
+    body, html {
+        overflow: hidden;
+        margin: 0;
+        padding: 0;
+    }
+    main {
+        padding-top: 72px;
+        height: 100vh;
+    }
+</style>
+<div style="height: calc(100vh - 72px);">
     <iframe src="http://localhost:5173" 
             class="w-full h-full border-0"
             title="3D Container Configurator"></iframe>

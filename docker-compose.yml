@@ -83,8 +83,8 @@ services:
       dockerfile: Dockerfile
     container_name: ghcontainers_frontend
     volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
     ports:
       - "5173:5173"
     environment:

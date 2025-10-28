@@ -1,0 +1,74 @@
+import { create } from 'zustand'
+
+interface Container {
+  id: string
+  typeId: number
+  typeName: string
+  colorId: number
+  colorHex: string
+  position: [number, number, number]
+  rotation: [number, number, number]
+}
+
+interface ConfiguratorStore {
+  containers: Container[]
+  selectedContainerId: string | null
+  selectedEnvironment: string
+  photoMode: boolean
+  transformMode: 'translate' | 'rotate'
+  
+  addContainer: (typeId: number, typeName: string, colorId: number, colorHex: string) => void
+  removeContainer: (id: string) => void
+  updateContainerColor: (id: string, colorId: number, colorHex: string) => void
+  updateContainerTransform: (id: string, position: [number, number, number], rotation: [number, number, number]) => void
+  selectContainer: (id: string | null) => void
+  setEnvironment: (preset: string) => void
+  setPhotoMode: (enabled: boolean) => void
+  setTransformMode: (mode: 'translate' | 'rotate') => void
+}
+
+export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
+  containers: [],
+  selectedContainerId: null,
+  selectedEnvironment: 'city',
+  photoMode: false,
+  transformMode: 'translate',
+  
+  addContainer: (typeId, typeName, colorId, colorHex) => set((state) => {
+    const newContainer: Container = {
+      id: Math.random().toString(36).substring(7),
+      typeId,
+      typeName,
+      colorId,
+      colorHex,
+      position: [state.containers.length * 7, 1.3, 0],
+      rotation: [0, 0, 0],
+    }
+    return { containers: [...state.containers, newContainer] }
+  }),
+  
+  removeContainer: (id) => set((state) => ({
+    containers: state.containers.filter(c => c.id !== id),
+    selectedContainerId: state.selectedContainerId === id ? null : state.selectedContainerId,
+  })),
+  
+  updateContainerColor: (id, colorId, colorHex) => set((state) => ({
+    containers: state.containers.map(c =>
+      c.id === id ? { ...c, colorId, colorHex } : c
+    ),
+  })),
+  
+  updateContainerTransform: (id, position, rotation) => set((state) => ({
+    containers: state.containers.map(c =>
+      c.id === id ? { ...c, position, rotation } : c
+    ),
+  })),
+  
+  selectContainer: (id) => set({ selectedContainerId: id }),
+  
+  setEnvironment: (preset) => set({ selectedEnvironment: preset }),
+  
+  setPhotoMode: (enabled) => set({ photoMode: enabled, selectedContainerId: enabled ? null : null }),
+  
+  setTransformMode: (mode) => set({ transformMode: mode }),
+}))

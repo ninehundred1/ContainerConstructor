@@ -1,0 +1,306 @@
+import { Canvas, useThree } from '@react-three/fiber'
+import { OrbitControls, Grid, useGLTF, TransformControls } from '@react-three/drei'
+import { useConfiguratorStore } from '../store/useConfiguratorStore'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+
+interface Container3DProps {
+  id: string
+  position: [number, number, number]
+  rotation: [number, number, number]
+  color: string
+  isSelected: boolean
+  onClick: () => void
+  onTransformChange: (position: [number, number, number], rotation: [number, number, number]) => void
+}
+
+function Container3D({ id, position, rotation, color, isSelected, onClick, onTransformChange }: Container3DProps) {
+  const { scene } = useGLTF('/models/container/container1/Cargo%20Container.gltf')
+  const groupRef = useRef<THREE.Group>(null)
+  
+  const clonedScene = useMemo(() => {
+    const cloned = scene.clone(true)
+    cloned.traverse((child: any) => {
+      if (child.isMesh) {
+        child.castShadow = true
+        child.receiveShadow = true
+        if (child.material) {
+          child.material = child.material.clone()
+          child.material.metalness = 0.8
+          child.material.roughness = 0.2
+          child.material.map = null
+        }
+      }
+    })
+    return cloned
+  }, [scene])
+  
+  useEffect(() => {
+    console.log(`Container ${id}: color=${color}, isSelected=${isSelected}`)
+    clonedScene.traverse((child: any) => {
+      if (child.isMesh && child.material) {
+        child.material.color.set(color)
+        
+        if (isSelected) {
+          child.material.emissive.set(color)
+          child.material.emissiveIntensity = 0.2
+        } else {
+          child.material.emissive.set('#000000')
+          child.material.emissiveIntensity = 0
+        }
+      }
+    })
+  }, [clonedScene, color, isSelected, id])
+  
+  useEffect(() => {
+    if (groupRef.current) {
+      groupRef.current.userData.containerId = id
+    }
+  }, [id])
+  
+  return (
+    <group ref={groupRef} position={position} rotation={rotation}>
+      <primitive
+        object={clonedScene}
+        scale={0.01}
+        onClick={(e: any) => {
+          e.stopPropagation()
+          onClick()
+        }}
+      />
+    </group>
+  )
+}
+
+useGLTF.preload('/models/container/container1/Cargo%20Container.gltf')
+
+interface LightingPreset {
+  ambient: number
+  sunIntensity: number
+  sunPosition: [number, number, number]
+  sunColor: string
+  fillIntensity?: number
+  fillPosition?: [number, number, number]
+  backgroundColor: string
+  groundColor: string
+  skyGradientTop: string
+  skyGradientBottom: string
+}
+
+const lightingPresets: Record<string, LightingPreset> = {
+  city: {
+    ambient: 0.4,
+    sunIntensity: 1.2,
+    sunPosition: [10, 10, 5],
+    sunColor: '#ffffff',
+    backgroundColor: '#0a0a0a',
+    groundColor: '#2a2a2a',
+    skyGradientTop: '#0a0a0a',
+    skyGradientBottom: '#1a1a1a',
+  },
+  sunset: {
+    ambient: 0.6,
+    sunIntensity: 2.0,
+    sunPosition: [15, 6, -10],
+    sunColor: '#ffaa66',
+    fillIntensity: 0.5,
+    fillPosition: [-10, 4, 5],
+    backgroundColor: '#2d1810',
+    groundColor: '#8b7355',
+    skyGradientTop: '#ff6b35',
+    skyGradientBottom: '#ffa563',
+  },
+  forest: {
+    ambient: 0.8,
+    sunIntensity: 1.8,
+    sunPosition: [10, 12, 5],
+    sunColor: '#ffffdd',
+    fillIntensity: 0.4,
+    fillPosition: [-8, 8, -3],
+    backgroundColor: '#e0f2f7',
+    groundColor: '#f5deb3',
+    skyGradientTop: '#87ceeb',
+    skyGradientBottom: '#e0f2f7',
+  },
+  dawn: {
+    ambient: 0.7,
+    sunIntensity: 1.6,
+    sunPosition: [20, 10, 0],
+    sunColor: '#ffe8cc',
+    fillIntensity: 0.3,
+    fillPosition: [-15, 6, 10],
+    backgroundColor: '#f5f5f0',
+    groundColor: '#e8e8e8',
+    skyGradientTop: '#ffffff',
+    skyGradientBottom: '#f0f0f0',
+  },
+  night: {
+    ambient: 0.2,
+    sunIntensity: 0.6,
+    sunPosition: [0, 15, 10],
+    sunColor: '#7ba5dd',
+    fillIntensity: 0.4,
+    fillPosition: [-15, 5, -5],
+    backgroundColor: '#050810',
+    groundColor: '#1a1a2e',
+    skyGradientTop: '#0a0f1e',
+    skyGradientBottom: '#1a1f2e',
+  },
+}
+
+function GroundPlane({ onClick, color }: { onClick: () => void; color: string }) {
+  return (
+    <>
+      <Grid
+        args={[50, 50]}
+        cellSize={0.5}
+        cellThickness={0.5}
+        cellColor="#6b7280"
+        sectionSize={5}
+        sectionThickness={1}
+        sectionColor="#4b5563"
+        fadeDistance={30}
+        fadeStrength={1}
+        followCamera={false}
+      />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow onClick={onClick}>
+        <planeGeometry args={[100, 100]} />
+        <meshStandardMaterial color={color} roughness={0.8} />
+      </mesh>
+    </>
+  )
+}
+
+function SkyGradient({ top, bottom }: { top: string; bottom: string }) {
+  return (
+    <mesh position={[0, 0, -50]}>
+      <planeGeometry args={[200, 100]} />
+      <meshBasicMaterial color={bottom} />
+    </mesh>
+  )
+}
+
+function ContainerWithTransform({ container, isSelected, onClick, onTransformChange, transformMode, orbitRef }: any) {
+  const groupRef = useRef<THREE.Group>(null)
+  
+  useEffect(() => {
+    if (groupRef.current && isSelected) {
+      groupRef.current.position.set(...container.position)
+      groupRef.current.rotation.set(...container.rotation)
+    }
+  }, [container.position, container.rotation, isSelected])
+  
+  return (
+    <>
+      <group ref={groupRef} position={container.position} rotation={container.rotation}>
+        <Container3D
+          id={container.id}
+          position={[0, 0, 0]}
+          rotation={[0, 0, 0]}
+          color={container.colorHex}
+          isSelected={isSelected}
+          onClick={onClick}
+          onTransformChange={onTransformChange}
+        />
+      </group>
+      
+      {isSelected && groupRef.current && (
+        <TransformControls
+          object={groupRef.current}
+          mode={transformMode}
+          onObjectChange={() => {
+            if (groupRef.current) {
+              const pos = groupRef.current.position
+              const rot = groupRef.current.rotation
+              onTransformChange([pos.x, pos.y, pos.z], [rot.x, rot.y, rot.z])
+            }
+          }}
+          onMouseDown={() => orbitRef.current && (orbitRef.current.enabled = false)}
+          onMouseUp={() => orbitRef.current && (orbitRef.current.enabled = true)}
+        />
+      )}
+    </>
+  )
+}
+
+export default function Scene() {
+  const containers = useConfiguratorStore((state) => state.containers)
+  const selectedContainerId = useConfiguratorStore((state) => state.selectedContainerId)
+  const selectContainer = useConfiguratorStore((state) => state.selectContainer)
+  const updateContainerTransform = useConfiguratorStore((state) => state.updateContainerTransform)
+  const selectedEnvironment = useConfiguratorStore((state) => state.selectedEnvironment)
+  const photoMode = useConfiguratorStore((state) => state.photoMode)
+  const transformMode = useConfiguratorStore((state) => state.transformMode)
+  
+  const orbitRef = useRef<any>()
+
+  const lighting = lightingPresets[selectedEnvironment] || lightingPresets.city
+
+  return (
+    <div className="w-full h-full">
+      <Canvas
+        shadows
+        camera={{ 
+          position: photoMode ? [12, 6, 12] : [10, 8, 10], 
+          fov: photoMode ? 45 : 50 
+        }}
+        gl={{ 
+          antialias: true,
+          toneMapping: photoMode ? 4 : 1,
+          toneMappingExposure: photoMode ? 1.2 : 1,
+        }}
+      >
+        <color attach="background" args={[lighting.skyGradientBottom]} />
+        
+        <ambientLight intensity={lighting.ambient} />
+        <directionalLight
+          position={lighting.sunPosition}
+          intensity={lighting.sunIntensity}
+          color={lighting.sunColor}
+          castShadow
+          shadow-mapSize-width={2048}
+          shadow-mapSize-height={2048}
+          shadow-camera-far={50}
+          shadow-camera-left={-20}
+          shadow-camera-right={20}
+          shadow-camera-top={20}
+          shadow-camera-bottom={-20}
+        />
+        {lighting.fillIntensity && lighting.fillPosition && (
+          <directionalLight
+            position={lighting.fillPosition}
+            intensity={lighting.fillIntensity}
+            color={lighting.sunColor}
+          />
+        )}
+        
+        <SkyGradient top={lighting.skyGradientTop} bottom={lighting.skyGradientBottom} />
+        <GroundPlane onClick={() => selectContainer(null)} color={lighting.groundColor} />
+        
+        {containers.map((container) => (
+          <ContainerWithTransform
+            key={container.id}
+            container={container}
+            isSelected={container.id === selectedContainerId && !photoMode}
+            onClick={() => selectContainer(container.id)}
+            onTransformChange={(pos: any, rot: any) => updateContainerTransform(container.id, pos, rot)}
+            transformMode={transformMode}
+            orbitRef={orbitRef}
+          />
+        ))}
+        
+        {!photoMode && (
+          <OrbitControls
+            ref={orbitRef}
+            enableDamping
+            dampingFactor={0.05}
+            minDistance={5}
+            maxDistance={50}
+            maxPolarAngle={Math.PI / 2}
+            target={[0, 0, 0]}
+          />
+        )}
+      </Canvas>
+    </div>
+  )
+}
