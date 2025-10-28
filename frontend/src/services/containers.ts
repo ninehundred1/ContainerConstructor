@@ -55,16 +55,23 @@ export interface Environment {
 export const containerService = {
   getContainerTypes: async (): Promise<ContainerType[]> => {
     const response = await apiClient.get('/container-types/')
-    return response.data
+    return response.data.results || response.data
   },
 
-  getColors: async (): Promise<ColorOption[]> => {
-    const response = await apiClient.get('/colors/')
-    return response.data
+  getColors: async (containerType?: string): Promise<ColorOption[]> => {
+    const params = containerType ? { container_type: containerType } : {}
+    const response = await apiClient.get('/colors/', { params })
+    return response.data.results || response.data
+  },
+
+  getInteriors: async (containerType?: string): Promise<InteriorStyle[]> => {
+    const params = containerType ? { container_type: containerType } : {}
+    const response = await apiClient.get('/interiors/', { params })
+    return response.data.results || response.data
   },
 
   getEnvironments: async (): Promise<Environment[]> => {
     const response = await apiClient.get('/environments/')
-    return response.data
+    return response.data.results || response.data
   },
 }
