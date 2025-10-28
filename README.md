@@ -95,9 +95,13 @@ cd ghcontainers
 # Start all services with Docker Compose
 docker-compose up -d
 
+# Seed database with sample data
+docker compose exec backend python backend/seed_data.py
+
 # Frontend will be available at http://localhost:5173
 # Backend API will be available at http://localhost:8000
 # Django admin at http://localhost:8000/admin
+# Configurator at http://localhost:8000/configurator
 ```
 
 ### Manual Setup
@@ -138,15 +142,15 @@ python manage.py runserver
 # Navigate to frontend directory (in a new terminal)
 cd frontend
 
-# Install dependencies
-pnpm install
+# Install dependencies (with legacy peer deps for React 18)
+npm install --legacy-peer-deps
 
 # Setup environment variables
 cp .env.example .env
 # Edit .env with your API base URL
 
 # Start development server
-pnpm dev
+npm run dev
 ```
 
 #### 3. Access the Application
@@ -163,25 +167,22 @@ pnpm dev
 ### For End Users
 
 #### 1. **Add Containers**
-- Click "Add Container" in the side panel
+- Click a container type button in the side panel
 - Choose from: Bar, Lounge, Food Stand, or Info Booth
-- Container appears in the 3D scene
+- Container appears in the 3D scene at y=1.3
 
-#### 2. **Position Containers**
-- Click and drag containers to move them
-- Containers snap to a 0.5m grid
-- Visual feedback shows valid/invalid positions
+#### 2. **Transform Containers**
+- Click a container to select it (highlighted with emissive glow)
+- Use **Move** mode to drag containers in 3D space (arrow gizmos)
+- Use **Rotate** mode to spin containers (arc gizmos)
+- Free 3D positioning - no ground snap constraint
+- OrbitControls auto-disable while dragging
 
-#### 3. **Stack Containers**
-- Drag a container over another to stack vertically
-- Maximum 3 containers high
-- System prevents floating or unstable stacks
-
-#### 4. **Customize Colors**
+#### 3. **Customize Colors**
 - Select a container
-- Open "Colors" tab
-- Click color swatches to apply
-- Changes appear in real-time
+- Click color swatches in the side panel
+- Colors apply immediately with independent materials
+- Each container preserves its color when selected/deselected
 
 #### 5. **Choose Interior Style**
 - Select a container
@@ -190,9 +191,16 @@ pnpm dev
 - Select to apply
 
 #### 6. **Change Environment**
-- Open "Environment" tab
-- Choose from: Urban, Park, Beach, Warehouse, Night, Studio
-- Lighting and background update automatically
+- Choose from environment presets
+- Available: City, Sunset (Park), Forest (Beach), Dawn (Studio), Night
+- Custom lighting with directional lights (no HDRI)
+- Ground colors and sky gradients change per environment
+
+#### 7. **Photo Mode**
+- Click "Photo Mode" button (top right)
+- Fixed camera angle and enhanced tone mapping
+- Transform controls hide for clean screenshots
+- Exit photo mode to resume editing
 
 #### 7. **Save Configuration**
 - Click "Save" button

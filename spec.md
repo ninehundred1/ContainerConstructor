@@ -327,15 +327,15 @@ Quote (1) ─────< (N) QuoteStatusHistory
 #### 3D Rendering
 | Technology | Version | Purpose | Justification |
 |------------|---------|---------|---------------|
-| **Three.js** | 0.170+ | WebGL Library | Industry standard for WebGL |
-| **React Three Fiber** | 8.x | React Renderer for Three.js | Declarative 3D, React integration, performance |
-| **@react-three/drei** | 9.x | R3F Helpers | Pre-built components (OrbitControls, Environment, etc.) |
+| **Three.js** | 0.151.3 | WebGL Library | Pinned version for React 18 compatibility with R3F 8.x |
+| **React Three Fiber** | 8.15.19 | React Renderer for Three.js | Declarative 3D, React integration, pinned for React 18 compatibility |
+| **@react-three/drei** | 9.88.17 | R3F Helpers | Pre-built components (OrbitControls, TransformControls), pinned for compatibility |
 | **@react-three/postprocessing** | 2.x | Visual Effects | Bloom, SSAO, tone mapping |
 
 #### State & Data
 | Technology | Version | Purpose | Justification |
 |------------|---------|---------|---------------|
-| **Zustand** | 4.x | State Management | Lightweight (3KB), simple API, no boilerplate |
+| **Zustand** | 5.0 | State Management | Lightweight, simple API, stores container state with transform data |
 | **React Query** | 5.x | Server State | Caching, background refetch, optimistic updates |
 | **Axios** | 1.x | HTTP Client | Interceptors, request cancellation, TypeScript support |
 

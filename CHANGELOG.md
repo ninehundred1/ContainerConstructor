@@ -10,15 +10,147 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Planned
-- Basic 3D scene with container rendering
-- Drag-and-drop positioning system
 - Vertical stacking with collision detection
-- Color and interior customization
-- Backend API endpoints (in progress)
+- Interior style customization
+- Mobile optimization (LOD system, touch controls)
+- Configuration save/load with authentication
 - Quote request system
-- Mobile optimization
-- Configuration save/load
-- Admin panel for quote management (in progress)
+- Admin panel for quote management
+
+---
+
+## [1.0.0-alpha.3] - 2025-10-28
+
+### Added
+- **3D Transform Controls**
+  - Implemented TransformControls from @react-three/drei with translate/rotate modes
+  - Arrow gizmos for translate mode (3-axis movement)
+  - Arc gizmos for rotate mode (3-axis rotation)
+  - ContainerWithTransform wrapper component handles transform events
+  - OrbitControls auto-disable during drag to prevent camera movement
+  - Transform mode toggle buttons in UI (Move/Rotate)
+  
+- **Photo Mode**
+  - Fixed camera position (12, 6, 12) with FOV 45°
+  - Enhanced tone mapping (ACESFilmicToneMapping) and exposure 1.2
+  - Transform controls hide when photo mode active
+  - Toggle button in top-right corner
+  
+- **Custom Lighting Presets**
+  - Replaced HDRI Environment component with custom directional lighting
+  - Five environment presets: city, sunset, forest, dawn, night
+  - Each preset has unique ambient intensity, sun position/color, fill lights
+  - Environment-specific ground colors and sky gradients
+  - SkyGradient and GroundPlane components with preset colors
+  
+- **Material System Improvements**
+  - Deep cloning of GLTF scenes with `.clone(true)` for independent materials
+  - Material cloning wrapped in useMemo to prevent re-creation
+  - Color changes via material.color.set() in useEffect
+  - Emissive highlight for selected containers (emissiveIntensity 0.2)
+  - Each container maintains its own material instance
+  
+- **3D Model Integration**
+  - Copied Cargo Container.gltf from backend/static to frontend/public
+  - URL-encoded space in filename: `/models/container/container1/Cargo%20Container.gltf`
+  - useGLTF.preload for faster loading
+  - Model served directly from Vite dev server (no CORS issues)
+  - Includes textures: bcolor, metal-rough, norm maps
+
+### Changed
+- **Free 3D Positioning**
+  - Removed ground snap constraint (previously forced y=1.3)
+  - Containers can now be positioned anywhere in 3D space
+  - updateContainerTransform passes full position [x, y, z]
+  
+- **Package Management**
+  - Switched from pnpm to npm with `--legacy-peer-deps` flag
+  - Updated Dockerfile to use npm install --legacy-peer-deps
+  - Removed pnpm lockfile references
+  
+- **Version Pinning**
+  - three@0.151.3 (downgraded from 0.172.0 for React 18 compatibility)
+  - @react-three/fiber@8.15.19 (downgraded from 9.4.0 to avoid React 19 requirement)
+  - @react-three/drei@9.88.17 (downgraded from 9.122.0 for compatibility)
+  - Zustand@5.0 (upgraded from 4.x)
+  
+- **Docker Configuration**
+  - Updated docker-compose.yml volumes: removed `/app/node_modules` bind mount
+  - Only mount src/ and public/ directories to avoid node_modules conflicts
+  
+- **Scene Architecture**
+  - Container3D component handles mesh rendering with independent materials
+  - ContainerWithTransform handles transform gizmos and state updates
+  - Scene component orchestrates containers, lighting, environment
+
+### Fixed
+- **React Reconciler Error**
+  - Fixed "can't access property 'S', ReactSharedInternals is undefined"
+  - Caused by R3F 9.4.0 requiring React 19
+  - Solution: Downgrade to R3F 8.15.19 + Three.js 0.151.3
+  
+- **CORS Errors with HDRI**
+  - Removed Environment component due to external CDN CORS restrictions
+  - Replaced with custom directional lights and gradients
+  
+- **GLTF Loading CORS**
+  - Fixed "Could not load model: NetworkError"
+  - Moved models from Django static to frontend/public
+  - Vite serves models directly without CORS issues
+  
+- **Material Cloning Bug**
+  - Fixed all containers highlighting when one selected
+  - Used deep clone .clone(true) instead of shallow clone
+  - Fixed color reset on deselection by moving material creation to useMemo
+  
+- **Transform Controls Crashes**
+  - Fixed "can't access property 'position', acc is undefined"
+  - Properly attached TransformControls to group ref
+  - ContainerWithTransform wrapper ensures ref is ready before rendering controls
+  
+- **Camera Movement During Drag**
+  - Fixed OrbitControls interference with TransformControls
+  - Disable OrbitControls on TransformControls mouseDown
+  - Re-enable on mouseUp
+
+### Technical Details
+- **Component Structure:**
+  - Scene.tsx: Main R3F Canvas with lighting, environment, containers
+  - Container3D: GLTF model loading, material cloning, color management
+  - ContainerWithTransform: Transform gizmos and position/rotation updates
+  - GroundPlane: Grid + mesh with environment-specific color
+  - SkyGradient: Background plane with gradient
+  
+- **State Management (Zustand):**
+  - containers: Array with id, typeId, colorId, colorHex, position, rotation
+  - selectedContainerId: Currently selected container
+  - photoMode: Boolean for photo mode toggle
+  - transformMode: 'translate' | 'rotate'
+  - selectedEnvironment: Environment preset key
+  
+- **Lighting Configuration:**
+  - Ambient light + directional sun + optional fill light
+  - Shadow mapping 2048x2048
+  - Tone mapping in photo mode (ACESFilmic)
+  
+- **Model Details:**
+  - Cargo Container.gltf: 663KB bin file
+  - Textures: bcolor (9.5MB), metal-rough (14MB), norm (327KB)
+  - Scaled to 0.01 in scene (model is 100x actual size)
+
+### Dependencies Added/Changed
+```json
+{
+  "three": "0.151.3",
+  "@react-three/fiber": "8.15.19",
+  "@react-three/drei": "9.88.17",
+  "zustand": "^5.0.0"
+}
+```
+
+### Related Tasks
+- TODO Phase 2: 3D Scene Foundation (✅ Completed)
+- TODO Phase 3: Configurator Core Logic (✅ Transform controls, ⏳ Stacking pending)
 
 ---
 
