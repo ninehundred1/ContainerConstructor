@@ -22,11 +22,10 @@ urlpatterns = [
     path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='swagger-ui'),
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     
-    # API endpoints (will be added in later tasks)
-    # path('api/auth/', include('apps.accounts.urls')),
-    # path('api/', include('apps.containers.urls')),
-    # path('api/', include('apps.configurations.urls')),
-    # path('api/', include('apps.quotes.urls')),
+    # API endpoints
+    path('api/', include('apps.containers.urls')),
+    path('api/', include('apps.configurations.urls')),
+    path('api/', include('apps.quotes.urls')),
 ]
 
 # Serve media files in development
