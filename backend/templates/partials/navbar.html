@@ -1,0 +1,27 @@
+<nav class="fixed w-full z-50 bg-dark-900/95 backdrop-blur-sm border-b border-gray-800">
+    <div class="container mx-auto px-4 lg:px-8">
+        <div class="flex justify-between items-center py-4">
+            <div class="flex items-center space-x-8">
+                <a href="{% url 'home' %}" class="text-2xl font-display font-bold text-white tracking-tight">GH CONTAINERS</a>
+                <div class="hidden md:flex space-x-8">
+                    <a href="{% url 'home' %}" class="text-gray-300 hover:text-white transition-colors duration-200">Home</a>
+                    <a href="{% url 'about' %}" class="text-gray-300 hover:text-white transition-colors duration-200">About</a>
+                    <a href="{% url 'configurator' %}" class="text-gray-300 hover:text-white transition-colors duration-200">Configurator</a>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                {% if user.is_authenticated %}
+                    <span class="text-gray-300 hidden sm:inline">{{ user.username }}</span>
+                    {% if user.is_staff %}
+                    <a href="/admin/" class="text-gray-300 hover:text-white transition-colors duration-200">Admin</a>
+                    {% endif %}
+                    <a href="{% url 'logout' %}" class="bg-dark-700 text-white px-4 py-2 rounded-lg hover:bg-dark-600 transition-colors duration-200">Logout</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="text-gray-300 hover:text-white transition-colors duration-200">Login</a>
+                    <a href="{% url 'signup' %}" class="bg-primary-600 text-white px-6 py-2 rounded-lg hover:bg-primary-700 transition-all duration-200 shadow-lg hover:shadow-primary-600/50">Sign Up</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</nav>

@@ -1,0 +1,29 @@
+# ============================================================================
+# GH Containers - Development Dependencies
+# Only installed in development environment
+# ============================================================================
+
+-r base.txt
+
+# Django Extensions
+django-extensions>=3.2.0
+
+# Interactive Shell
+ipython>=8.20.0
+
+# Testing
+pytest>=8.0.0
+pytest-django>=4.7.0
+pytest-cov>=4.1.0
+pytest-xdist>=3.5.0
+
+# Code Quality
+black>=24.0.0
+ruff>=0.1.0
+isort>=5.13.0
+
+# Pre-commit Hooks
+pre-commit>=3.6.0
+
+# Debugging
+django-debug-toolbar>=4.3.0

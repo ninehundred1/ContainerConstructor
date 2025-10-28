@@ -1,0 +1,12 @@
+# ============================================================================
+# GH Containers - Production Dependencies
+# Only installed in production environment
+# ============================================================================
+
+-r base.txt
+
+# Production Server
+gunicorn>=21.2.0
+
+# Monitoring & Error Tracking
+sentry-sdk>=1.40.0

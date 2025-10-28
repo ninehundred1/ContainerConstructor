@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="relative min-h-screen flex items-center justify-center overflow-hidden">
+    <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('{% static 'images/shipping-container-festival-6-600.jpg' %}');"></div>
+    <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-black/70 to-dark-900"></div>
+    
+    <div class="relative z-10 container mx-auto px-4 text-center pt-20">
+        <h1 class="text-6xl md:text-7xl lg:text-8xl font-display font-bold text-white mb-6 tracking-tight leading-tight animate-fade-in">
+            GH CONTAINERS
+        </h1>
+        <p class="text-xl md:text-2xl text-gray-300 mb-12 max-w-3xl mx-auto animate-fade-in" style="animation-delay: 0.2s; opacity: 0;">
+            Transform shipping containers into premium spaces for events, festivals, and business
+        </p>
+        <a href="{% url 'configurator' %}" class="bg-primary-600 text-white px-10 py-4 rounded-lg text-lg font-semibold hover:bg-primary-700 inline-block transition-all duration-300 shadow-2xl hover:shadow-primary-600/50 hover:scale-105 animate-fade-in" style="animation-delay: 0.4s; opacity: 0;">
+            Start Configuring
+        </a>
+    </div>
+    
+    <div class="absolute bottom-10 left-1/2 transform -translate-x-1/2 animate-bounce">
+        <svg class="w-6 h-6 text-white/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+        </svg>
+    </div>
+</div>
+
+<div class="bg-dark-900 py-24">
+    <div class="container mx-auto px-4 lg:px-8">
+        <h2 class="text-4xl md:text-5xl font-display font-bold text-center mb-16 text-white fade-in-section">Premium Features</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-12">
+            <div class="bg-gradient-to-br from-dark-800 to-dark-700 p-8 rounded-2xl border border-gray-800 hover:border-primary-600/50 transition-all duration-300 hover:scale-105 fade-in-section">
+                <div class="text-primary-500 text-5xl mb-6">🎨</div>
+                <h3 class="text-2xl font-display font-bold mb-4 text-white">Custom Branding</h3>
+                <p class="text-gray-400 leading-relaxed">Premium finishes and color palettes designed to elevate your brand presence</p>
+            </div>
+            <div class="bg-gradient-to-br from-dark-800 to-dark-700 p-8 rounded-2xl border border-gray-800 hover:border-primary-600/50 transition-all duration-300 hover:scale-105 fade-in-section" style="animation-delay: 0.2s;">
+                <div class="text-primary-500 text-5xl mb-6">📦</div>
+                <h3 class="text-2xl font-display font-bold mb-4 text-white">Modular Design</h3>
+                <p class="text-gray-400 leading-relaxed">Scalable configurations for bars, lounges, retail, and event spaces</p>
+            </div>
+            <div class="bg-gradient-to-br from-dark-800 to-dark-700 p-8 rounded-2xl border border-gray-800 hover:border-primary-600/50 transition-all duration-300 hover:scale-105 fade-in-section" style="animation-delay: 0.4s;">
+                <div class="text-primary-500 text-5xl mb-6">🌍</div>
+                <h3 class="text-2xl font-display font-bold mb-4 text-white">Real-time 3D</h3>
+                <p class="text-gray-400 leading-relaxed">Interactive visualization to perfect every detail before production</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="bg-gradient-to-b from-dark-900 to-dark-800 py-24 border-t border-gray-800">
+    <div class="container mx-auto px-4 lg:px-8 text-center fade-in-section">
+        <h2 class="text-4xl md:text-5xl font-display font-bold mb-6 text-white">Ready to Transform Your Vision?</h2>
+        <p class="text-xl text-gray-400 mb-12 max-w-2xl mx-auto">Join leading brands in creating unforgettable experiences</p>
+        {% if user.is_authenticated %}
+        <a href="{% url 'configurator' %}" class="bg-primary-600 text-white px-10 py-4 rounded-lg text-lg font-semibold hover:bg-primary-700 inline-block transition-all duration-300 shadow-2xl hover:shadow-primary-600/50 hover:scale-105">Launch Configurator</a>
+        {% else %}
+        <a href="{% url 'signup' %}" class="bg-primary-600 text-white px-10 py-4 rounded-lg text-lg font-semibold hover:bg-primary-700 inline-block transition-all duration-300 shadow-2xl hover:shadow-primary-600/50 hover:scale-105">Get Started Free</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const observerOptions = {
+    threshold: 0.1,
+    rootMargin: '0px 0px -100px 0px'
+};
+
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0)';
+        }
+    });
+}, observerOptions);
+
+document.addEventListener('DOMContentLoaded', () => {
+    const fadeElements = document.querySelectorAll('.fade-in-section');
+    fadeElements.forEach(el => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(40px)';
+        el.style.transition = 'opacity 0.8s ease-out, transform 0.8s ease-out';
+        observer.observe(el);
+    });
+});
+</script>
+{% endblock %}

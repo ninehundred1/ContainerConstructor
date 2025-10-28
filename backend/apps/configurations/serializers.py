@@ -1,0 +1,45 @@
+from rest_framework import serializers
+from .models import Configuration
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+
+
+class ConfigurationSerializer(serializers.ModelSerializer):
+    user_username = serializers.CharField(source='user.username', read_only=True)
+    
+    class Meta:
+        model = Configuration
+        fields = [
+            'id', 'user', 'user_username', 'name', 'description',
+            'config_data', 'thumbnail_url', 'is_public', 'view_count',
+            'last_viewed_at', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'user', 'view_count', 'last_viewed_at', 'created_at', 'updated_at']
+    
+    def validate_config_data(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("config_data must be a JSON object")
+        
+        if 'containers' not in value:
+            raise serializers.ValidationError("config_data must include 'containers' array")
+        
+        if not isinstance(value['containers'], list):
+            raise serializers.ValidationError("'containers' must be an array")
+        
+        if len(value['containers']) > 10:
+            raise serializers.ValidationError("Maximum 10 containers allowed")
+        
+        return value
+
+
+class ConfigurationListSerializer(serializers.ModelSerializer):
+    user_username = serializers.CharField(source='user.username', read_only=True)
+    
+    class Meta:
+        model = Configuration
+        fields = [
+            'id', 'user_username', 'name', 'thumbnail_url',
+            'is_public', 'view_count', 'created_at', 'updated_at'
+        ]
+        read_only_fields = fields

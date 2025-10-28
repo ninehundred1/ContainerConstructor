@@ -1,0 +1,364 @@
+# .claudeignore
+# Files and directories that Claude Code should ignore during operations
+# This reduces noise and improves performance by excluding irrelevant files
+# Last Updated: 2025-10-28
+
+# ============================================================================
+# DEPENDENCIES & PACKAGES
+# ============================================================================
+
+# Node modules (very large, auto-generated)
+node_modules/
+**/node_modules/
+
+# Python virtual environments
+venv/
+env/
+.venv/
+.virtualenv/
+ENV/
+env.bak/
+venv.bak/
+
+# Python packages
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# ============================================================================
+# BUILD ARTIFACTS & COMPILED OUTPUT
+# ============================================================================
+
+# Frontend builds
+build/
+dist/
+out/
+.next/
+.nuxt/
+.cache/
+.parcel-cache/
+.vite/
+
+# Backend compiled files
+*.pyc
+*.pyo
+*.so
+*.dll
+*.exe
+*.o
+*.a
+
+# Static files collected by Django
+staticfiles/
+static_root/
+collected_static/
+
+# ============================================================================
+# DATABASE FILES
+# ============================================================================
+
+# SQLite databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Database dumps
+*.sql
+*.dump
+*.backup
+*.pgsql
+*.mysql
+
+# Migrations (often auto-generated, Claude can read but doesn't need to index heavily)
+**/migrations/*.py
+!**/migrations/__init__.py
+
+# ============================================================================
+# MEDIA & LARGE FILES
+# ============================================================================
+
+# User uploads
+media/
+uploads/
+user_uploads/
+
+# 3D Models (large binary files)
+*.glb
+*.gltf
+*.blend
+*.blend1
+*.blend2
+*.obj
+*.fbx
+*.max
+*.ma
+*.mb
+
+# HDRI environments (large)
+*.hdr
+*.exr
+
+# Video files
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+
+# Large images
+*.psd
+*.ai
+*.sketch
+
+# Archives
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# ============================================================================
+# LOGS & TEMPORARY FILES
+# ============================================================================
+
+# Log files
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+*~
+
+# ============================================================================
+# TEST & COVERAGE REPORTS
+# ============================================================================
+
+# Coverage reports (generated files)
+coverage/
+.coverage
+.coverage.*
+htmlcov/
+.nyc_output/
+coverage.xml
+*.cover
+
+# Test results
+.pytest_cache/
+.tox/
+test-results/
+playwright-report/
+
+# ============================================================================
+# ENVIRONMENT & CONFIG FILES
+# ============================================================================
+
+# Environment variables (may contain secrets)
+.env
+.env.local
+.env.*.local
+.env.development
+.env.production
+*.env
+
+# Local config overrides
+local.settings.json
+local.config.js
+*local.yml
+*local.yaml
+
+# ============================================================================
+# IDE & EDITOR FILES
+# ============================================================================
+
+# VSCode
+.vscode/
+*.code-workspace
+
+# JetBrains IDEs
+.idea/
+*.iml
+*.iws
+
+# Vim
+*.swp
+*.swo
+.vim/
+
+# Emacs
+*~
+\#*\#
+
+# Sublime
+*.sublime-project
+*.sublime-workspace
+
+# ============================================================================
+# OPERATING SYSTEM FILES
+# ============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+.Trash-*
+
+# ============================================================================
+# VERSION CONTROL
+# ============================================================================
+
+# Git internals
+.git/
+.gitignore
+.gitattributes
+.gitmodules
+
+# Git LFS
+.gitattributes
+
+# ============================================================================
+# DOCKER
+# ============================================================================
+
+# Docker files (often repetitive)
+.dockerignore
+docker-compose.override.yml
+
+# ============================================================================
+# CI/CD
+# ============================================================================
+
+# GitHub Actions (workflows are useful, but logs aren't)
+.github/workflows/*.log
+
+# ============================================================================
+# DOCUMENTATION BUILD FILES
+# ============================================================================
+
+# Sphinx
+docs/_build/
+docs/_static/
+docs/_templates/
+
+# MkDocs
+site/
+
+# ============================================================================
+# PACKAGE MANAGER LOCK FILES
+# ============================================================================
+
+# Lock files (very verbose, auto-generated)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+poetry.lock
+Pipfile.lock
+
+# ============================================================================
+# MONITORING & ANALYTICS
+# ============================================================================
+
+# Sentry config
+.sentryclirc
+
+# Monitoring data
+monitoring/
+metrics/
+
+# ============================================================================
+# DEPRECATED OR LEGACY CODE
+# ============================================================================
+
+# Old versions
+*.old
+*.backup
+deprecated/
+legacy/
+archive/
+
+# ============================================================================
+# EXTERNAL LIBRARIES & VENDOR CODE
+# ============================================================================
+
+# Vendor directories (third-party code)
+vendor/
+vendors/
+third_party/
+lib/
+libs/
+
+# ============================================================================
+# LARGE DATA FILES
+# ============================================================================
+
+# Training data, datasets
+data/
+datasets/
+*.csv
+*.json.gz
+*.parquet
+
+# ============================================================================
+# PROJECT-SPECIFIC EXCLUSIONS
+# ============================================================================
+
+# Blender auto-backups
+*.blend1
+*.blend2
+*.blend3
+
+# Texture sources (keep references, not full files)
+textures/source/
+*.psd
+*.xcf
+
+# Generated thumbnails
+**/thumbnails/
+*.thumb
+
+# Frontend component snapshots (test artifacts)
+**/__snapshots__/
+
+# Storybook builds
+storybook-static/
+
+# ============================================================================
+# COMMENTS & NOTES
+# ============================================================================
+# 
+# Claude Code uses this file to exclude irrelevant content from its context.
+# This improves:
+# - Performance (less data to process)
+# - Relevance (focuses on source code)
+# - Token efficiency (doesn't waste tokens on generated files)
+#
+# Keep this file updated when:
+# - Adding new build processes
+# - Introducing new generated files
+# - Adding large binary assets
+# - Creating temporary working directories
+#
+# ============================================================================
