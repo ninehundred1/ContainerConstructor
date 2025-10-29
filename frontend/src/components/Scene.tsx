@@ -3,6 +3,7 @@ import { OrbitControls, Grid, useGLTF, TransformControls } from '@react-three/dr
 import { useConfiguratorStore } from '../store/useConfiguratorStore'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { findContainerBelow, canStack, snapToTop } from '../utils/stacking'
 
 interface Container3DProps {
   id: string
@@ -180,7 +181,7 @@ function SkyGradient({ top, bottom }: { top: string; bottom: string }) {
   )
 }
 
-function ContainerWithTransform({ container, isSelected, onClick, onTransformChange, transformMode, orbitRef }: any) {
+function ContainerWithTransform({ container, isSelected, onClick, onTransformChange, transformMode, orbitRef, allContainers }: any) {
   const groupRef = useRef<THREE.Group>(null)
   
   useEffect(() => {
@@ -212,7 +213,19 @@ function ContainerWithTransform({ container, isSelected, onClick, onTransformCha
             if (groupRef.current) {
               const pos = groupRef.current.position
               const rot = groupRef.current.rotation
-              onTransformChange([pos.x, pos.y, pos.z], [rot.x, rot.y, rot.z])
+              const newPos: [number, number, number] = [pos.x, pos.y, pos.z]
+              
+              const belowId = findContainerBelow(newPos, allContainers, container.id)
+              if (belowId) {
+                const belowContainer = allContainers.find((c: any) => c.id === belowId)
+                if (belowContainer && canStack(container.id, belowId, allContainers)) {
+                  const snappedY = snapToTop(belowContainer.position[1])
+                  newPos[1] = snappedY
+                  groupRef.current.position.y = snappedY
+                }
+              }
+              
+              onTransformChange(newPos, [rot.x, rot.y, rot.z], belowId)
             }
           }}
           onMouseDown={() => orbitRef.current && (orbitRef.current.enabled = false)}
@@ -283,9 +296,10 @@ export default function Scene() {
             container={container}
             isSelected={container.id === selectedContainerId && !photoMode}
             onClick={() => selectContainer(container.id)}
-            onTransformChange={(pos: any, rot: any) => updateContainerTransform(container.id, pos, rot)}
+            onTransformChange={(pos: any, rot: any, stackedOn: any) => updateContainerTransform(container.id, pos, rot, stackedOn)}
             transformMode={transformMode}
             orbitRef={orbitRef}
+            allContainers={containers}
           />
         ))}
         

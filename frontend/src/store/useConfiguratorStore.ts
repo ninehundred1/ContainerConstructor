@@ -8,6 +8,7 @@ interface Container {
   colorHex: string
   position: [number, number, number]
   rotation: [number, number, number]
+  stackedOnId: string | null
 }
 
 interface ConfiguratorStore {
@@ -20,7 +21,7 @@ interface ConfiguratorStore {
   addContainer: (typeId: number, typeName: string, colorId: number, colorHex: string) => void
   removeContainer: (id: string) => void
   updateContainerColor: (id: string, colorId: number, colorHex: string) => void
-  updateContainerTransform: (id: string, position: [number, number, number], rotation: [number, number, number]) => void
+  updateContainerTransform: (id: string, position: [number, number, number], rotation: [number, number, number], stackedOnId?: string | null) => void
   selectContainer: (id: string | null) => void
   setEnvironment: (preset: string) => void
   setPhotoMode: (enabled: boolean) => void
@@ -43,6 +44,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
       colorHex,
       position: [state.containers.length * 7, 1.3, 0],
       rotation: [0, 0, 0],
+      stackedOnId: null,
     }
     return { containers: [...state.containers, newContainer] }
   }),
@@ -58,9 +60,9 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
     ),
   })),
   
-  updateContainerTransform: (id, position, rotation) => set((state) => ({
+  updateContainerTransform: (id, position, rotation, stackedOnId) => set((state) => ({
     containers: state.containers.map(c =>
-      c.id === id ? { ...c, position, rotation } : c
+      c.id === id ? { ...c, position, rotation, stackedOnId: stackedOnId !== undefined ? stackedOnId : c.stackedOnId } : c
     ),
   })),
   
