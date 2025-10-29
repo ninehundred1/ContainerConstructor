@@ -9,6 +9,8 @@ interface Container {
   position: [number, number, number]
   rotation: [number, number, number]
   stackedOnId: string | null
+  isColliding?: boolean
+  price?: number
 }
 
 interface ConfiguratorStore {
@@ -18,7 +20,7 @@ interface ConfiguratorStore {
   photoMode: boolean
   transformMode: 'translate' | 'rotate'
   
-  addContainer: (typeId: number, typeName: string, colorId: number, colorHex: string) => void
+  addContainer: (typeId: number, typeName: string, colorId: number, colorHex: string, price?: number) => void
   removeContainer: (id: string) => void
   updateContainerColor: (id: string, colorId: number, colorHex: string) => void
   updateContainerTransform: (id: string, position: [number, number, number], rotation: [number, number, number], stackedOnId?: string | null) => void
@@ -26,6 +28,8 @@ interface ConfiguratorStore {
   setEnvironment: (preset: string) => void
   setPhotoMode: (enabled: boolean) => void
   setTransformMode: (mode: 'translate' | 'rotate') => void
+  clearContainers: () => void
+  loadPreset: (configData: any) => void
 }
 
 export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
@@ -35,7 +39,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
   photoMode: false,
   transformMode: 'translate',
   
-  addContainer: (typeId, typeName, colorId, colorHex) => set((state) => {
+  addContainer: (typeId, typeName, colorId, colorHex, price) => set((state) => {
     const newContainer: Container = {
       id: Math.random().toString(36).substring(7),
       typeId,
@@ -45,6 +49,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
       position: [state.containers.length * 7, 1.3, 0],
       rotation: [0, 0, 0],
       stackedOnId: null,
+      price,
     }
     return { containers: [...state.containers, newContainer] }
   }),
@@ -73,4 +78,18 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
   setPhotoMode: (enabled) => set({ photoMode: enabled, selectedContainerId: enabled ? null : null }),
   
   setTransformMode: (mode) => set({ transformMode: mode }),
+  
+  clearContainers: () => set({ containers: [], selectedContainerId: null }),
+  
+  loadPreset: (configData) => set(() => {
+    const containers = configData.containers.map((c: any) => ({
+      ...c,
+      id: Math.random().toString(36).substring(7),
+    }))
+    return {
+      containers,
+      selectedContainerId: null,
+      selectedEnvironment: configData.environment || 'city',
+    }
+  }),
 }))

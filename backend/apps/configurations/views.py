@@ -3,8 +3,8 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated, AllowAny
 from django.utils import timezone
-from .models import Configuration
-from .serializers import ConfigurationSerializer
+from .models import Configuration, ConfigurationPreset
+from .serializers import ConfigurationSerializer, ConfigurationPresetSerializer
 
 
 class ConfigurationViewSet(viewsets.ModelViewSet):
@@ -74,4 +74,19 @@ class ConfigurationViewSet(viewsets.ModelViewSet):
             return self.get_paginated_response(serializer.data)
         
         serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
+
+
+class ConfigurationPresetViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = ConfigurationPresetSerializer
+    permission_classes = [AllowAny]
+    queryset = ConfigurationPreset.objects.filter(is_active=True).select_related('configuration')
+    
+    @action(detail=True, methods=['post'])
+    def apply(self, request, pk=None):
+        preset = self.get_object()
+        preset.usage_count += 1
+        preset.save(update_fields=['usage_count'])
+        
+        serializer = self.get_serializer(preset)
         return Response(serializer.data)

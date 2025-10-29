@@ -1,17 +1,54 @@
 from django.contrib import admin
-from .models import ContainerType, ColorOption, InteriorStyle, Environment
+from .models import ItemCategory, ContainerType, PropItem, ColorOption, InteriorStyle, Environment
+
+
+@admin.register(ItemCategory)
+class ItemCategoryAdmin(admin.ModelAdmin):
+    list_display = ['name', 'slug', 'sort_order', 'is_active', 'created_at']
+    list_filter = ['is_active', 'created_at']
+    search_fields = ['name', 'slug', 'description']
+    prepopulated_fields = {'slug': ('name',)}
+    readonly_fields = ['created_at', 'updated_at']
+    list_editable = ['sort_order']
 
 
 @admin.register(ContainerType)
 class ContainerTypeAdmin(admin.ModelAdmin):
-    list_display = ['name', 'slug', 'base_price', 'is_active', 'created_at']
-    list_filter = ['is_active', 'created_at']
+    list_display = ['name', 'slug', 'category', 'base_price', 'is_active', 'created_at']
+    list_filter = ['category', 'is_active', 'created_at']
     search_fields = ['name', 'slug', 'description']
     prepopulated_fields = {'slug': ('name',)}
     readonly_fields = ['created_at', 'updated_at']
     fieldsets = (
         ('Basic Information', {
-            'fields': ('name', 'slug', 'description', 'is_active')
+            'fields': ('name', 'slug', 'category', 'description', 'is_active')
+        }),
+        ('Pricing', {
+            'fields': ('base_price',)
+        }),
+        ('Dimensions', {
+            'fields': ('dimensions_length', 'dimensions_width', 'dimensions_height')
+        }),
+        ('Assets', {
+            'fields': ('model_url', 'thumbnail_url')
+        }),
+        ('Metadata', {
+            'fields': ('created_at', 'updated_at'),
+            'classes': ('collapse',)
+        }),
+    )
+
+
+@admin.register(PropItem)
+class PropItemAdmin(admin.ModelAdmin):
+    list_display = ['name', 'slug', 'category', 'base_price', 'is_active', 'created_at']
+    list_filter = ['category', 'is_active', 'created_at']
+    search_fields = ['name', 'slug', 'description']
+    prepopulated_fields = {'slug': ('name',)}
+    readonly_fields = ['created_at', 'updated_at']
+    fieldsets = (
+        ('Basic Information', {
+            'fields': ('name', 'slug', 'category', 'description', 'is_active')
         }),
         ('Pricing', {
             'fields': ('base_price',)

@@ -1,7 +1,9 @@
 import Scene from '../components/Scene'
+import PresetSelector from '../components/PresetSelector'
+import CategoryItemSelector from '../components/CategoryItemSelector'
 import { useContainerTypes, useColors, useEnvironments } from '../hooks/useContainers'
 import { useConfiguratorStore } from '../store/useConfiguratorStore'
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 
 export default function Configurator() {
   const { data: containerTypes } = useContainerTypes()
@@ -16,14 +18,27 @@ export default function Configurator() {
   const addContainer = useConfiguratorStore((state) => state.addContainer)
   const removeContainer = useConfiguratorStore((state) => state.removeContainer)
   const updateContainerColor = useConfiguratorStore((state) => state.updateContainerColor)
+  const selectContainer = useConfiguratorStore((state) => state.selectContainer)
   const setEnvironment = useConfiguratorStore((state) => state.setEnvironment)
   const setPhotoMode = useConfiguratorStore((state) => state.setPhotoMode)
   const setTransformMode = useConfiguratorStore((state) => state.setTransformMode)
   
   const [defaultColorId] = useState(1)
   const [defaultColorHex] = useState('#0284c7')
+  const [expandedSection, setExpandedSection] = useState<'presets' | 'items' | null>(null)
+  const [inventoryExpanded, setInventoryExpanded] = useState(true)
+  const selectedItemRefs = useRef<{[key: string]: HTMLDivElement | null}>({})
   
   const selectedContainer = containers.find(c => c.id === selectedContainerId)
+  
+  useEffect(() => {
+    if (selectedContainerId && selectedItemRefs.current[selectedContainerId]) {
+      selectedItemRefs.current[selectedContainerId]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      })
+    }
+  }, [selectedContainerId])
 
   return (
     <div className="h-screen flex">
@@ -47,6 +62,61 @@ export default function Configurator() {
         >
           {photoMode ? '📷 Exit Photo Mode' : '📷 Photo Mode'}
         </button>
+        
+        {containers.length > 0 && (
+          <div className="absolute bottom-4 left-4 bg-gray-900/90 backdrop-blur-sm text-white rounded-lg shadow-xl w-64">
+            <button
+              onClick={() => setInventoryExpanded(!inventoryExpanded)}
+              className="w-full p-3 flex justify-between items-center hover:bg-gray-800/50 rounded-lg transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <h3 className="text-sm font-bold">Total</h3>
+                <div className="text-lg font-bold text-green-400">
+                  ${containers.reduce((sum, c) => sum + (c.price || 0), 0).toFixed(2)}
+                </div>
+              </div>
+              <span className="text-gray-400 text-sm">
+                {inventoryExpanded ? '▼' : '▲'}
+              </span>
+            </button>
+            
+            {inventoryExpanded && (
+              <div className="px-3 pb-3">
+                <p className="text-xs text-gray-400 mb-2">{containers.length} item{containers.length !== 1 ? 's' : ''}</p>
+                
+                <div className="max-h-48 overflow-y-auto space-y-1">
+                  {containers.map((container) => (
+                    <div 
+                      key={container.id}
+                      ref={(el) => selectedItemRefs.current[container.id] = el}
+                      className={`flex items-center justify-between py-1 px-2 rounded text-xs transition-colors cursor-pointer ${
+                        selectedContainerId === container.id 
+                          ? 'bg-blue-600/50 border border-blue-500' 
+                          : 'bg-gray-800/50 hover:bg-gray-700/50'
+                      }`}
+                      onClick={() => selectContainer(container.id)}
+                    >
+                      <div className="flex-1 min-w-0 mr-2">
+                        <div className="font-medium truncate">{container.typeName}</div>
+                        <div className="text-gray-400">${container.price?.toFixed(2) || '0.00'}</div>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          removeContainer(container.id)
+                        }}
+                        className="text-red-400 hover:text-red-300 transition-colors text-sm"
+                        title="Remove"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="w-80 bg-gray-900 text-white p-6 overflow-y-auto border-l border-gray-800">
@@ -90,53 +160,41 @@ export default function Configurator() {
                   ↻ Rotate
                 </button>
               </div>
+              
+              <div>
+                <h4 className="text-sm font-semibold text-gray-300 mb-2">Change Color</h4>
+                <div className="grid grid-cols-5 gap-2">
+                  {colors?.map((color) => (
+                    <button
+                      key={color.id}
+                      onClick={() => updateContainerColor(selectedContainer.id, color.id, color.hex_code)}
+                      className={`w-10 h-10 rounded-full border-2 transition-all border-gray-600 hover:border-white cursor-pointer ${selectedContainer.colorHex === color.hex_code ? 'ring-2 ring-white ring-offset-2 ring-offset-blue-900/30' : ''}`}
+                      style={{ backgroundColor: color.hex_code }}
+                      title={color.name}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
           )}
+          
+          <PresetSelector 
+            isExpanded={expandedSection === 'presets'} 
+            setIsExpanded={(expanded) => setExpandedSection(expanded ? 'presets' : null)} 
+          />
+          
+          <CategoryItemSelector 
+            isExpanded={expandedSection === 'items'} 
+            setIsExpanded={(expanded) => setExpandedSection(expanded ? 'items' : null)} 
+          />
 
           <div>
-            <h3 className="text-sm font-semibold text-gray-400 mb-3">Add Container Type</h3>
-            <div className="space-y-2">
-              {containerTypes?.map((type) => (
-                <button
-                  key={type.id}
-                  onClick={() => addContainer(type.id, type.name, defaultColorId, defaultColorHex)}
-                  className="w-full text-left p-3 bg-gray-800 hover:bg-blue-900 rounded-lg transition-colors border border-gray-700 hover:border-blue-500"
-                >
-                  <div className="font-semibold">{type.name}</div>
-                  <div className="text-sm text-gray-400">${type.base_price}/day</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold text-gray-400 mb-3">
-              {selectedContainer ? 'Change Color' : 'Colors'}
-            </h3>
-            <div className="grid grid-cols-5 gap-2">
-              {colors?.map((color) => (
-                <button
-                  key={color.id}
-                  onClick={() => selectedContainer && updateContainerColor(selectedContainer.id, color.id, color.hex_code)}
-                  disabled={!selectedContainer}
-                  className={`w-10 h-10 rounded-full border-2 transition-all ${
-                    selectedContainer
-                      ? 'border-gray-600 hover:border-white cursor-pointer'
-                      : 'border-gray-800 opacity-50 cursor-not-allowed'
-                  } ${selectedContainer?.colorHex === color.hex_code ? 'ring-2 ring-white ring-offset-2 ring-offset-gray-900' : ''}`}
-                  style={{ backgroundColor: color.hex_code }}
-                  title={color.name}
-                />
-              ))}
-            </div>
-            {!selectedContainer && (
-              <p className="text-xs text-gray-500 mt-2">Select a container to change its color</p>
-            )}
-          </div>
-
-          <div>
-            <h3 className="text-sm font-semibold text-gray-400 mb-3">Environments</h3>
-            <div className="space-y-2">
+            <h3 className="text-base font-semibold text-white mb-3">Environment</h3>
+            <select
+              value={selectedEnvironment}
+              onChange={(e) => setEnvironment(e.target.value)}
+              className="w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white hover:border-blue-500 focus:border-blue-500 focus:outline-none transition-colors"
+            >
               {environments?.map((env) => {
                 const presetMap: Record<string, string> = {
                   'Urban Rooftop': 'city',
@@ -147,23 +205,13 @@ export default function Configurator() {
                 }
                 const preset = presetMap[env.name] || 'city'
                 
-                const isActive = selectedEnvironment === preset
-                
                 return (
-                  <button
-                    key={env.id}
-                    onClick={() => setEnvironment(preset)}
-                    className={`w-full text-left p-3 rounded-lg transition-colors text-sm border ${
-                      isActive
-                        ? 'bg-blue-900 border-blue-500 text-white'
-                        : 'bg-gray-800 border-gray-700 hover:bg-gray-700 hover:border-blue-500'
-                    }`}
-                  >
+                  <option key={env.id} value={preset}>
                     {env.name}
-                  </button>
+                  </option>
                 )
               })}
-            </div>
+            </select>
           </div>
 
           {containers.length > 0 && (

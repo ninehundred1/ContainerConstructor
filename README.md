@@ -29,13 +29,15 @@ Perfect for event organizers, business owners, venue managers, and architects pl
 
 ### Core Functionality
 - 🎨 **Real-time 3D Configurator** - WebGL-based interactive container builder
-- 🖱️ **Drag-and-Drop Interface** - Intuitive positioning and stacking
+- 🖱️ **Transform Controls** - Professional 3D gizmos for precise positioning and rotation
+- 📦 **Item Categories** - Browse containers, stairs, decorations, and furniture by category
 - 🎭 **Material Customization** - Real-time color and texture changes
 - 🌍 **Environment Presets** - Multiple background settings (urban, park, beach, etc.)
+- 📋 **Layout Presets** - Pre-configured container arrangements (L-shape, grid, staircase)
+- 💰 **Live Pricing** - Real-time cost calculation with itemized breakdown
 - 💾 **Configuration Management** - Save, load, and share designs
-- 💰 **Quote Generation** - Automated pricing based on configuration
-- 📱 **Mobile-First Design** - Optimized for touch devices
-- 👨‍💼 **Admin Panel** - Manage inventory, quotes, and customer requests
+- 📱 **Collapsible UI** - Space-efficient interface with expandable sections
+- 👨‍💼 **Admin Panel** - Manage inventory, quotes, presets, and promote user configurations
 
 ### Technical Highlights
 - **Performance**: 60 FPS on desktop, 30+ FPS on mobile

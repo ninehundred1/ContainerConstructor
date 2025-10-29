@@ -1,9 +1,9 @@
 import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls, Grid, useGLTF, TransformControls } from '@react-three/drei'
+import { OrbitControls, Grid, useGLTF, TransformControls, Html } from '@react-three/drei'
 import { useConfiguratorStore } from '../store/useConfiguratorStore'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { findContainerBelow, canStack, snapToTop } from '../utils/stacking'
+import { findContainerBelow, canStack, snapToTop, hasCollision } from '../utils/stacking'
 
 interface Container3DProps {
   id: string
@@ -11,11 +11,12 @@ interface Container3DProps {
   rotation: [number, number, number]
   color: string
   isSelected: boolean
+  isColliding?: boolean
   onClick: () => void
   onTransformChange: (position: [number, number, number], rotation: [number, number, number]) => void
 }
 
-function Container3D({ id, position, rotation, color, isSelected, onClick, onTransformChange }: Container3DProps) {
+function Container3D({ id, position, rotation, color, isSelected, isColliding, onClick, onTransformChange }: Container3DProps) {
   const { scene } = useGLTF('/models/container/container1/Cargo%20Container.gltf')
   const groupRef = useRef<THREE.Group>(null)
   
@@ -37,21 +38,27 @@ function Container3D({ id, position, rotation, color, isSelected, onClick, onTra
   }, [scene])
   
   useEffect(() => {
-    console.log(`Container ${id}: color=${color}, isSelected=${isSelected}`)
+    console.log(`Container ${id}: color=${color}, isSelected=${isSelected}, isColliding=${isColliding}`)
     clonedScene.traverse((child: any) => {
       if (child.isMesh && child.material) {
-        child.material.color.set(color)
-        
-        if (isSelected) {
-          child.material.emissive.set(color)
-          child.material.emissiveIntensity = 0.2
+        if (isColliding) {
+          child.material.color.set('#ff0000')
+          child.material.emissive.set('#ff0000')
+          child.material.emissiveIntensity = 0.4
         } else {
-          child.material.emissive.set('#000000')
-          child.material.emissiveIntensity = 0
+          child.material.color.set(color)
+          
+          if (isSelected) {
+            child.material.emissive.set(color)
+            child.material.emissiveIntensity = 0.2
+          } else {
+            child.material.emissive.set('#000000')
+            child.material.emissiveIntensity = 0
+          }
         }
       }
     })
-  }, [clonedScene, color, isSelected, id])
+  }, [clonedScene, color, isSelected, isColliding, id])
   
   useEffect(() => {
     if (groupRef.current) {
@@ -183,6 +190,8 @@ function SkyGradient({ top, bottom }: { top: string; bottom: string }) {
 
 function ContainerWithTransform({ container, isSelected, onClick, onTransformChange, transformMode, orbitRef, allContainers }: any) {
   const groupRef = useRef<THREE.Group>(null)
+  const setTransformMode = useConfiguratorStore((state) => state.setTransformMode)
+  const removeContainer = useConfiguratorStore((state) => state.removeContainer)
   
   useEffect(() => {
     if (groupRef.current && isSelected) {
@@ -200,20 +209,25 @@ function ContainerWithTransform({ container, isSelected, onClick, onTransformCha
           rotation={[0, 0, 0]}
           color={container.colorHex}
           isSelected={isSelected}
+          isColliding={container.isColliding}
           onClick={onClick}
           onTransformChange={onTransformChange}
         />
       </group>
       
       {isSelected && groupRef.current && (
-        <TransformControls
-          object={groupRef.current}
-          mode={transformMode}
-          onObjectChange={() => {
+        <>
+          <TransformControls
+            object={groupRef.current}
+            mode={transformMode}
+            size={1}
+            lineWidth={4}
+            onObjectChange={() => {
             if (groupRef.current) {
               const pos = groupRef.current.position
               const rot = groupRef.current.rotation
               const newPos: [number, number, number] = [pos.x, pos.y, pos.z]
+              const newRot: [number, number, number] = [rot.x, rot.y, rot.z]
               
               const belowId = findContainerBelow(newPos, allContainers, container.id)
               if (belowId) {
@@ -225,12 +239,42 @@ function ContainerWithTransform({ container, isSelected, onClick, onTransformCha
                 }
               }
               
-              onTransformChange(newPos, [rot.x, rot.y, rot.z], belowId)
+              const collision = hasCollision(newPos, newRot, allContainers, container.id)
+              
+              onTransformChange(newPos, newRot, belowId, collision)
             }
           }}
           onMouseDown={() => orbitRef.current && (orbitRef.current.enabled = false)}
           onMouseUp={() => orbitRef.current && (orbitRef.current.enabled = true)}
-        />
+          />
+          
+          <Html position={container.position} center>
+            <div style={{ pointerEvents: 'auto', marginTop: '150px', position: 'relative', width: '200px' }}>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setTransformMode(transformMode === 'translate' ? 'rotate' : 'translate')
+                }}
+                className="w-10 h-10 rounded-full bg-gray-200 shadow-lg hover:bg-gray-300 flex items-center justify-center text-lg"
+                title={transformMode === 'translate' ? 'Switch to Rotate' : 'Switch to Move'}
+                style={{ position: 'absolute', left: '0' }}
+              >
+                {transformMode === 'translate' ? '🔄' : '↔️'}
+              </button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  removeContainer(container.id)
+                }}
+                className="w-10 h-10 rounded-full bg-red-500 text-white shadow-lg hover:bg-red-600 flex items-center justify-center text-lg"
+                title="Delete Container"
+                style={{ position: 'absolute', right: '0' }}
+              >
+                🗑️
+              </button>
+            </div>
+          </Html>
+        </>
       )}
     </>
   )
@@ -246,6 +290,17 @@ export default function Scene() {
   const transformMode = useConfiguratorStore((state) => state.transformMode)
   
   const orbitRef = useRef<any>()
+  
+  useEffect(() => {
+    if (selectedContainerId && orbitRef.current) {
+      const selectedContainer = containers.find(c => c.id === selectedContainerId)
+      if (selectedContainer) {
+        const [x, y, z] = selectedContainer.position
+        orbitRef.current.target.set(x, y, z)
+        orbitRef.current.update()
+      }
+    }
+  }, [selectedContainerId, containers])
 
   const lighting = lightingPresets[selectedEnvironment] || lightingPresets.city
 
@@ -296,7 +351,22 @@ export default function Scene() {
             container={container}
             isSelected={container.id === selectedContainerId && !photoMode}
             onClick={() => selectContainer(container.id)}
-            onTransformChange={(pos: any, rot: any, stackedOn: any) => updateContainerTransform(container.id, pos, rot, stackedOn)}
+            onTransformChange={(pos: any, rot: any, stackedOn: any, collision: any) => {
+              updateContainerTransform(container.id, pos, rot, stackedOn)
+              if (collision) {
+                useConfiguratorStore.setState((state) => ({
+                  containers: state.containers.map(c =>
+                    c.id === container.id ? { ...c, isColliding: true } : c
+                  )
+                }))
+              } else {
+                useConfiguratorStore.setState((state) => ({
+                  containers: state.containers.map(c =>
+                    c.id === container.id ? { ...c, isColliding: false } : c
+                  )
+                }))
+              }
+            }}
             transformMode={transformMode}
             orbitRef={orbitRef}
             allContainers={containers}

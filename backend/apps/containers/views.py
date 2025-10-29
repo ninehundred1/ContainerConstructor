@@ -4,13 +4,35 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import cache_page
-from .models import ContainerType, ColorOption, InteriorStyle, Environment
+from .models import ItemCategory, ContainerType, PropItem, ColorOption, InteriorStyle, Environment
 from .serializers import (
+    ItemCategorySerializer,
     ContainerTypeSerializer,
+    PropItemSerializer,
     ColorOptionSerializer,
     InteriorStyleSerializer,
     EnvironmentSerializer
 )
+
+
+class ItemCategoryViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = ItemCategory.objects.filter(is_active=True).order_by('sort_order', 'name')
+    serializer_class = ItemCategorySerializer
+    permission_classes = [AllowAny]
+    
+    @action(detail=True, methods=['get'])
+    def items(self, request, pk=None):
+        category = self.get_object()
+        containers = ContainerType.objects.filter(category=category, is_active=True)
+        props = PropItem.objects.filter(category=category, is_active=True)
+        
+        container_data = ContainerTypeSerializer(containers, many=True).data
+        prop_data = PropItemSerializer(props, many=True).data
+        
+        return Response({
+            'containers': container_data,
+            'props': prop_data
+        })
 
 
 class ContainerTypeViewSet(viewsets.ReadOnlyModelViewSet):
@@ -19,14 +41,6 @@ class ContainerTypeViewSet(viewsets.ReadOnlyModelViewSet):
     ).order_by('name')
     serializer_class = ContainerTypeSerializer
     permission_classes = [AllowAny]
-    
-    @method_decorator(cache_page(60 * 60))
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
-    
-    @method_decorator(cache_page(60 * 60))
-    def retrieve(self, request, *args, **kwargs):
-        return super().retrieve(request, *args, **kwargs)
 
 
 class ColorOptionViewSet(viewsets.ReadOnlyModelViewSet):
@@ -44,10 +58,6 @@ class ColorOptionViewSet(viewsets.ReadOnlyModelViewSet):
             ).distinct()
         
         return queryset
-    
-    @method_decorator(cache_page(60 * 60))
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
 
 
 class InteriorStyleViewSet(viewsets.ReadOnlyModelViewSet):
@@ -65,17 +75,24 @@ class InteriorStyleViewSet(viewsets.ReadOnlyModelViewSet):
             ).distinct()
         
         return queryset
+
+
+class PropItemViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = PropItem.objects.filter(is_active=True).select_related('category').order_by('category', 'name')
+    serializer_class = PropItemSerializer
+    permission_classes = [AllowAny]
     
-    @method_decorator(cache_page(60 * 60))
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        category = self.request.query_params.get('category', None)
+        
+        if category:
+            queryset = queryset.filter(category__slug=category)
+        
+        return queryset
 
 
 class EnvironmentViewSet(viewsets.ReadOnlyModelViewSet):
     queryset = Environment.objects.filter(is_active=True).order_by('name')
     serializer_class = EnvironmentSerializer
     permission_classes = [AllowAny]
-    
-    @method_decorator(cache_page(60 * 60))
-    def list(self, request, *args, **kwargs):
-        return super().list(request, *args, **kwargs)

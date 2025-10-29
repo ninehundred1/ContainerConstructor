@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Configuration
+from .models import Configuration, ConfigurationPreset
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
@@ -41,5 +41,17 @@ class ConfigurationListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'user_username', 'name', 'thumbnail_url',
             'is_public', 'view_count', 'created_at', 'updated_at'
+        ]
+        read_only_fields = fields
+
+
+class ConfigurationPresetSerializer(serializers.ModelSerializer):
+    config_data = serializers.JSONField(source='configuration.config_data', read_only=True)
+    
+    class Meta:
+        model = ConfigurationPreset
+        fields = [
+            'id', 'name', 'description', 'thumbnail_url', 'category',
+            'sort_order', 'config_data', 'usage_count', 'created_at'
         ]
         read_only_fields = fields

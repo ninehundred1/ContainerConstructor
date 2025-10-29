@@ -1,8 +1,8 @@
 # GH Containers - Technical Specification
 
 **Version:** 1.0  
-**Last Updated:** 2025-10-28  
-**Project Status:** Planning Phase
+**Last Updated:** 2025-10-29  
+**Project Status:** Active Development - Phase 3 Complete
 
 ---
 
@@ -24,13 +24,16 @@ GH Containers is a web-based 3D configurator that allows customers to design and
 
 ### 1.3 Core Features
 1. **Real-time 3D Configurator** - Interactive WebGL-based container builder
-2. **Drag-and-Drop Interface** - Intuitive positioning and stacking
-3. **Material Customization** - Real-time color and texture changes
-4. **Environment Presets** - Multiple background settings (urban, park, beach, etc.)
-5. **Configuration Management** - Save, load, and share designs
-6. **Quote Generation** - Automated pricing based on configuration
-7. **Mobile-First Design** - Optimized for touch devices
-8. **Admin Panel** - Manage inventory, quotes, and customer requests
+2. **Transform Controls** - Professional 3D gizmos for precise positioning and rotation
+3. **Item Categories** - Browse containers, stairs, decorations, and furniture by category
+4. **Material Customization** - Real-time color and texture changes
+5. **Environment Presets** - Multiple background settings (urban, park, beach, etc.)
+6. **Layout Presets** - Pre-configured container arrangements with admin promotion system
+7. **Live Pricing** - Real-time cost calculation with itemized inventory breakdown
+8. **Configuration Management** - Save, load, and share designs
+9. **Quote Generation** - Automated pricing based on configuration
+10. **Collapsible UI** - Space-efficient interface with expandable sections
+11. **Admin Panel** - Manage inventory, quotes, presets, and promote user configurations
 
 ### 1.4 Technical Goals
 - **Performance:** 60 FPS on desktop, 30+ FPS on mobile
@@ -63,6 +66,23 @@ Relationships:
 - One-to-Many with Quote
 ```
 
+#### ItemCategory
+```python
+ItemCategory
+├── id: AutoField (PK)
+├── name: CharField(100) [unique] # "Containers", "Stairs & Access", "Decorations", "Furniture"
+├── slug: SlugField(100) [unique, indexed]
+├── description: TextField
+├── sort_order: IntegerField (default=0)
+├── is_active: BooleanField (default=True)
+├── created_at: DateTimeField (auto_now_add)
+└── updated_at: DateTimeField (auto_now)
+
+Relationships:
+- One-to-Many with ContainerType
+- One-to-Many with PropItem
+```
+
 #### ContainerType
 ```python
 ContainerType
@@ -70,6 +90,7 @@ ContainerType
 ├── name: CharField(50) [unique] # "Bar", "Lounge", "Food Stand", "Info Booth"
 ├── slug: SlugField(50) [unique, indexed]
 ├── description: TextField
+├── category: ForeignKey(ItemCategory) [NEW - added 2025-10-29]
 ├── base_price: DecimalField(10, 2) # Base rental price per day
 ├── model_url: URLField # CDN URL to GLB file
 ├── thumbnail_url: URLField # Preview image
@@ -86,6 +107,29 @@ ContainerType
 Relationships:
 - Many-to-Many with ColorOption (through ContainerColorOption)
 - Many-to-Many with InteriorStyle
+- ForeignKey to ItemCategory
+```
+
+#### PropItem
+```python
+PropItem
+├── id: AutoField (PK)
+├── name: CharField(100) # "Metal Staircase", "String Lights", "Picnic Table"
+├── slug: SlugField(100) [unique, indexed]
+├── description: TextField
+├── category: ForeignKey(ItemCategory, on_delete=PROTECT)
+├── base_price: DecimalField(10, 2)
+├── dimensions_length: DecimalField(5, 2) [nullable]
+├── dimensions_width: DecimalField(5, 2) [nullable]
+├── dimensions_height: DecimalField(5, 2) [nullable]
+├── model_url: URLField # CDN URL to GLB file
+├── thumbnail_url: URLField
+├── is_active: BooleanField (default=True)
+├── created_at: DateTimeField (auto_now_add)
+└── updated_at: DateTimeField (auto_now)
+
+Relationships:
+- ForeignKey to ItemCategory
 ```
 
 #### ColorOption
@@ -174,7 +218,8 @@ Environment
 Configuration
 ├── id: UUID (PK)
 ├── user: ForeignKey(User, null=True, on_delete=SET_NULL) # Null for anonymous
-├── title: CharField(100) # User-provided or auto-generated
+├── name: CharField(200) # User-provided or auto-generated [RENAMED from title]
+├── description: TextField [NEW - added 2025-10-29]
 ├── config_data: JSONField # Complete configuration state
 │   {
 │     "containers": [
@@ -187,7 +232,7 @@ Configuration
 │         "rotation": {"x": 0, "y": 0, "z": 0}
 │       }
 │     ],
-│     "environment_id": "uuid",
+│     "environment": "city",
 │     "camera_position": {"x": 10, "y": 8, "z": 10},
 │     "metadata": {
 │       "total_footprint": "36sqm",
@@ -207,11 +252,33 @@ Configuration
 Relationships:
 - Many-to-One with User
 - One-to-Many with Quote
+- One-to-One with ConfigurationPreset (optional)
 
 Indexes:
 - share_token (unique)
 - user + created_at (composite)
 - is_public + created_at (for gallery)
+```
+
+#### ConfigurationPreset
+```python
+ConfigurationPreset
+├── id: UUID (PK)
+├── configuration: OneToOneField(Configuration, on_delete=CASCADE)
+├── name: CharField(200) # Display name for preset
+├── description: TextField
+├── thumbnail_url: URLField
+├── category: CharField(100) # "Popular", "Compact", "Multi-level"
+├── sort_order: IntegerField (default=0)
+├── is_active: BooleanField (default=True)
+├── usage_count: IntegerField (default=0)
+├── created_by: ForeignKey(User, null=True, on_delete=SET_NULL)
+├── created_at: DateTimeField (auto_now_add)
+└── updated_at: DateTimeField (auto_now)
+
+Relationships:
+- One-to-One with Configuration
+- ForeignKey to User (creator/admin)
 ```
 
 #### Quote
