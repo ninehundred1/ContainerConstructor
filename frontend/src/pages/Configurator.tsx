@@ -1,20 +1,27 @@
 import Scene from '../components/Scene'
 import PresetSelector from '../components/PresetSelector'
 import CategoryItemSelector from '../components/CategoryItemSelector'
+import { SaveConfigModal } from '../components/SaveConfigModal'
 import { useContainerTypes, useColors, useEnvironments } from '../hooks/useContainers'
 import { useConfiguratorStore } from '../store/useConfiguratorStore'
+import { useAuth } from '../context/AuthContext'
+import { configurationService } from '../services/configurationService'
 import { useState, useEffect, useRef } from 'react'
 
 export default function Configurator() {
   const { data: containerTypes } = useContainerTypes()
   const { data: colors } = useColors()
   const { data: environments } = useEnvironments()
+  const { isAuthenticated } = useAuth()
   
   const containers = useConfiguratorStore((state) => state.containers)
   const selectedContainerId = useConfiguratorStore((state) => state.selectedContainerId)
   const selectedEnvironment = useConfiguratorStore((state) => state.selectedEnvironment)
   const photoMode = useConfiguratorStore((state) => state.photoMode)
   const transformMode = useConfiguratorStore((state) => state.transformMode)
+  const currentConfigId = useConfiguratorStore((state) => state.currentConfigId)
+  const currentConfigName = useConfiguratorStore((state) => state.currentConfigName)
+  const configStatus = useConfiguratorStore((state) => state.configStatus)
   const addContainer = useConfiguratorStore((state) => state.addContainer)
   const removeContainer = useConfiguratorStore((state) => state.removeContainer)
   const updateContainerColor = useConfiguratorStore((state) => state.updateContainerColor)
@@ -22,14 +29,71 @@ export default function Configurator() {
   const setEnvironment = useConfiguratorStore((state) => state.setEnvironment)
   const setPhotoMode = useConfiguratorStore((state) => state.setPhotoMode)
   const setTransformMode = useConfiguratorStore((state) => state.setTransformMode)
+  const setConfigMetadata = useConfiguratorStore((state) => state.setConfigMetadata)
   
   const [defaultColorId] = useState(1)
   const [defaultColorHex] = useState('#0284c7')
   const [expandedSection, setExpandedSection] = useState<'presets' | 'items' | null>(null)
   const [inventoryExpanded, setInventoryExpanded] = useState(true)
+  const [showSaveModal, setShowSaveModal] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const selectedItemRefs = useRef<{[key: string]: HTMLDivElement | null}>({})
   
   const selectedContainer = containers.find(c => c.id === selectedContainerId)
+  
+  const handleSave = async (name: string) => {
+    if (!isAuthenticated) {
+      setSaveError('Please login to save configurations')
+      return
+    }
+
+    const configData = {
+      name,
+      config_data: {
+        containers: containers.map(c => ({
+          typeId: c.typeId,
+          typeName: c.typeName,
+          colorId: c.colorId,
+          colorHex: c.colorHex,
+          position: c.position,
+          rotation: c.rotation,
+          price: c.price,
+        })),
+        environment: selectedEnvironment,
+      },
+    }
+
+    try {
+      if (currentConfigId) {
+        const updated = await configurationService.update(currentConfigId, configData)
+        setConfigMetadata(updated.id, updated.name, updated.status)
+      } else {
+        const created = await configurationService.create(configData)
+        setConfigMetadata(created.id, created.name, created.status)
+      }
+      setShowSaveModal(false)
+    } catch (err: any) {
+      setSaveError(err.message || 'Failed to save configuration')
+      throw err
+    }
+  }
+
+  const handleSubmit = async () => {
+    if (!currentConfigId) {
+      alert('Please save the configuration first')
+      return
+    }
+
+    if (window.confirm('Submit this configuration for review?')) {
+      try {
+        const submitted = await configurationService.submit(currentConfigId)
+        setConfigMetadata(submitted.id, submitted.name, submitted.status)
+        alert('Configuration submitted successfully!')
+      } catch (err: any) {
+        alert(err.message || 'Failed to submit configuration')
+      }
+    }
+  }
   
   useEffect(() => {
     if (selectedContainerId && selectedItemRefs.current[selectedContainerId]) {
@@ -45,12 +109,48 @@ export default function Configurator() {
       <div className="flex-1 relative">
         <Scene />
         
-        <div className="absolute top-4 left-4 bg-gray-900/90 backdrop-blur-sm text-white p-4 rounded-lg shadow-xl">
-          <h2 className="text-lg font-bold mb-2">3D Configurator</h2>
+        <div className="absolute top-4 left-4 bg-gray-900/90 backdrop-blur-sm text-white p-4 rounded-lg shadow-xl max-w-md">
+          <div className="flex items-start justify-between gap-4 mb-2">
+            <div className="flex-1">
+              <h2 className="text-lg font-bold">
+                {currentConfigName || '3D Configurator'}
+              </h2>
+              {configStatus !== 'draft' && (
+                <span className="text-xs text-gray-400 capitalize">
+                  ({configStatus})
+                </span>
+              )}
+            </div>
+            {isAuthenticated && (
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setShowSaveModal(true)}
+                  className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+                >
+                  Save
+                </button>
+                {currentConfigId && configStatus !== 'submitted' && (
+                  <button
+                    onClick={handleSubmit}
+                    className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors"
+                  >
+                    Submit
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
           <p className="text-sm text-gray-400">
             {photoMode ? 'Photo Mode Active' : 'Use mouse to orbit • Scroll to zoom'}
           </p>
         </div>
+        
+        <SaveConfigModal
+          isOpen={showSaveModal}
+          onClose={() => setShowSaveModal(false)}
+          onSave={handleSave}
+          initialName={currentConfigName || ''}
+        />
         
         <button
           onClick={() => setPhotoMode(!photoMode)}

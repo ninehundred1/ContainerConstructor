@@ -1,10 +1,19 @@
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
 import Configurator from './pages/Configurator'
 
 function App() {
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
-      <Configurator />
-    </div>
+    <AuthProvider>
+      <Router>
+        <div className="min-h-screen bg-gray-900 text-white">
+          <Routes>
+            <Route path="/" element={<Configurator />} />
+            <Route path="/configurator" element={<Configurator />} />
+          </Routes>
+        </div>
+      </Router>
+    </AuthProvider>
   )
 }
 

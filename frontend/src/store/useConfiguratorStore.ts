@@ -19,6 +19,10 @@ interface ConfiguratorStore {
   selectedEnvironment: string
   photoMode: boolean
   transformMode: 'translate' | 'rotate'
+  currentConfigId: string | null
+  currentConfigName: string | null
+  configStatus: string
+  isSaving: boolean
   
   addContainer: (typeId: number, typeName: string, colorId: number, colorHex: string, price?: number) => void
   removeContainer: (id: string) => void
@@ -30,6 +34,8 @@ interface ConfiguratorStore {
   setTransformMode: (mode: 'translate' | 'rotate') => void
   clearContainers: () => void
   loadPreset: (configData: any) => void
+  setConfigMetadata: (id: string | null, name: string | null, status: string) => void
+  setIsSaving: (saving: boolean) => void
 }
 
 export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
@@ -38,6 +44,10 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
   selectedEnvironment: 'city',
   photoMode: false,
   transformMode: 'translate',
+  currentConfigId: null,
+  currentConfigName: null,
+  configStatus: 'draft',
+  isSaving: false,
   
   addContainer: (typeId, typeName, colorId, colorHex, price) => set((state) => {
     const newContainer: Container = {
@@ -92,4 +102,12 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
       selectedEnvironment: configData.environment || 'city',
     }
   }),
+  
+  setConfigMetadata: (id, name, status) => set({
+    currentConfigId: id,
+    currentConfigName: name,
+    configStatus: status,
+  }),
+  
+  setIsSaving: (saving) => set({ isSaving: saving }),
 }))
