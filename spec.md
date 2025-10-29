@@ -220,6 +220,7 @@ Configuration
 ├── user: ForeignKey(User, null=True, on_delete=SET_NULL) # Null for anonymous
 ├── name: CharField(200) # User-provided or auto-generated [RENAMED from title]
 ├── description: TextField [NEW - added 2025-10-29]
+├── comments: TextField (null=True, blank=True) # User notes/questions [NEW - added 2025-10-29]
 ├── config_data: JSONField # Complete configuration state
 │   {
 │     "containers": [
@@ -242,6 +243,11 @@ Configuration
 │   }
 ├── thumbnail_url: URLField (optional) # Generated screenshot
 ├── is_public: BooleanField (default=False) # Allow sharing
+├── is_submitted: BooleanField (default=False) # Submitted for review
+├── submitted_at: DateTimeField (null=True) # Submission timestamp
+├── status: CharField(20) # "draft", "submitted", "reviewed", "approved"
+├── rental_start: DateField (null=True, blank=True) # Rental period start [NEW - added 2025-10-29]
+├── rental_end: DateField (null=True, blank=True) # Rental period end [NEW - added 2025-10-29]
 ├── share_token: CharField(32, unique=True, indexed) # For sharing URLs
 ├── view_count: IntegerField (default=0)
 ├── estimated_price: DecimalField(10, 2, null=True)
@@ -258,6 +264,12 @@ Indexes:
 - share_token (unique)
 - user + created_at (composite)
 - is_public + created_at (for gallery)
+- is_submitted + status (for admin)
+
+Computed Properties (calculated in views):
+- daily_price: Sum of all container prices (Decimal)
+- rental_days: (rental_end - rental_start).days (int)
+- total_price: daily_price × rental_days (Decimal)
 ```
 
 #### ConfigurationPreset

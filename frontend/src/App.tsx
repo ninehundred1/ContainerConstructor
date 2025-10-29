@@ -1,19 +1,22 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
-import { AuthProvider } from './context/AuthContext'
 import Configurator from './pages/Configurator'
+import YourBuilds from './pages/YourBuilds'
+import AdminSubmissions from './pages/AdminSubmissions'
+import AdminModels from './pages/AdminModels'
 
 function App() {
   return (
-    <AuthProvider>
-      <Router>
-        <div className="min-h-screen bg-gray-900 text-white">
-          <Routes>
-            <Route path="/" element={<Configurator />} />
-            <Route path="/configurator" element={<Configurator />} />
-          </Routes>
-        </div>
-      </Router>
-    </AuthProvider>
+    <Router>
+      <div className="min-h-screen bg-gray-900 text-white">
+        <Routes>
+          <Route path="/" element={<Configurator />} />
+          <Route path="/configurator" element={<Configurator />} />
+          <Route path="/your-builds" element={<YourBuilds />} />
+          <Route path="/admin/submissions" element={<AdminSubmissions />} />
+          <Route path="/admin/models" element={<AdminModels />} />
+        </Routes>
+      </div>
+    </Router>
   )
 }
 

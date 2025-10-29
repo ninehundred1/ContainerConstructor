@@ -1,6 +1,13 @@
-import { authService } from './auth';
-
 const API_URL = 'http://localhost:8000/api';
+
+function getCsrfToken(): string {
+  const name = 'csrftoken';
+  const cookieValue = document.cookie
+    .split('; ')
+    .find(row => row.startsWith(name + '='))
+    ?.split('=')[1];
+  return cookieValue || '';
+}
 
 export interface Configuration {
   id: string;
@@ -18,6 +25,7 @@ export interface Configuration {
   status: string;
   is_submitted: boolean;
   submitted_at: string | null;
+  comments: string;
   created_at: string;
   updated_at: string;
 }
@@ -31,20 +39,11 @@ interface ConfigData {
 
 export const configurationService = {
   list: async (): Promise<Configuration[]> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
     const response = await fetch(`${API_URL}/configurations/`, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      credentials: 'include'
     });
     
     if (!response.ok) {
-      if (response.status === 401) {
-        await authService.refreshAccessToken();
-        return configurationService.list();
-      }
       throw new Error('Failed to fetch configurations');
     }
     
@@ -53,20 +52,11 @@ export const configurationService = {
   },
   
   get: async (id: string): Promise<Configuration> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
     const response = await fetch(`${API_URL}/configurations/${id}/`, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      credentials: 'include'
     });
     
     if (!response.ok) {
-      if (response.status === 401) {
-        await authService.refreshAccessToken();
-        return configurationService.get(id);
-      }
       throw new Error('Failed to fetch configuration');
     }
     
@@ -74,25 +64,17 @@ export const configurationService = {
   },
   
   create: async (data: ConfigData): Promise<Configuration> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
     const response = await fetch(`${API_URL}/configurations/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        'X-CSRFToken': getCsrfToken(),
       },
+      credentials: 'include',
       body: JSON.stringify(data)
     });
     
     if (!response.ok) {
-      if (response.status === 401) {
-        await authService.refreshAccessToken();
-        return configurationService.create(data);
-      }
       const error = await response.json();
       throw new Error(JSON.stringify(error));
     }
@@ -101,47 +83,39 @@ export const configurationService = {
   },
   
   update: async (id: string, data: Partial<ConfigData>): Promise<Configuration> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
     const response = await fetch(`${API_URL}/configurations/${id}/`, {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        'X-CSRFToken': getCsrfToken(),
       },
+      credentials: 'include',
       body: JSON.stringify(data)
     });
     
     if (!response.ok) {
-      if (response.status === 401) {
-        await authService.refreshAccessToken();
-        return configurationService.update(id, data);
-      }
       throw new Error('Failed to update configuration');
     }
     
     return response.json();
   },
   
-  submit: async (id: string): Promise<Configuration> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
+  submit: async (id: string, comments: string = '', rentalStart: string = '', rentalEnd: string = ''): Promise<Configuration> => {
     const response = await fetch(`${API_URL}/configurations/${id}/submit/`, {
       method: 'POST',
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken(),
+      },
+      credentials: 'include',
+      body: JSON.stringify({ 
+        comments,
+        rental_start: rentalStart,
+        rental_end: rentalEnd
+      })
     });
     
     if (!response.ok) {
-      if (response.status === 401) {
-        await authService.refreshAccessToken();
-        return configurationService.submit(id);
-      }
       throw new Error('Failed to submit configuration');
     }
     
@@ -149,17 +123,15 @@ export const configurationService = {
   },
   
   delete: async (id: string): Promise<void> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
     const response = await fetch(`${API_URL}/configurations/${id}/`, {
       method: 'DELETE',
-      headers: { 'Authorization': `Bearer ${token}` }
+      headers: {
+        'X-CSRFToken': getCsrfToken(),
+      },
+      credentials: 'include'
     });
     
-    if (!response.ok && response.status !== 401) {
+    if (!response.ok) {
       throw new Error('Failed to delete configuration');
     }
   }
@@ -167,20 +139,11 @@ export const configurationService = {
 
 export const adminService = {
   listSubmissions: async (): Promise<Configuration[]> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
     const response = await fetch(`${API_URL}/admin/submissions/`, {
-      headers: { 'Authorization': `Bearer ${token}` }
+      credentials: 'include'
     });
     
     if (!response.ok) {
-      if (response.status === 401) {
-        await authService.refreshAccessToken();
-        return adminService.listSubmissions();
-      }
       throw new Error('Failed to fetch submissions');
     }
     
@@ -189,25 +152,17 @@ export const adminService = {
   },
   
   updateStatus: async (id: string, status: string): Promise<Configuration> => {
-    const token = authService.getToken();
-    if (!token) {
-      throw new Error('Authentication required');
-    }
-    
     const response = await fetch(`${API_URL}/configurations/${id}/update_status/`, {
       method: 'PATCH',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
+        'X-CSRFToken': getCsrfToken(),
       },
+      credentials: 'include',
       body: JSON.stringify({ status })
     });
     
     if (!response.ok) {
-      if (response.status === 401) {
-        await authService.refreshAccessToken();
-        return adminService.updateStatus(id, status);
-      }
       throw new Error('Failed to update status');
     }
     

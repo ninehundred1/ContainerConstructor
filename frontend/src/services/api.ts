@@ -2,6 +2,10 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
 
+console.log('ENV VITE_API_BASE_URL:', import.meta.env.VITE_API_BASE_URL)
+console.log('API_BASE_URL:', API_BASE_URL)
+console.log('Final baseURL:', `${API_BASE_URL}/api`)
+
 export const apiClient = axios.create({
   baseURL: `${API_BASE_URL}/api`,
   timeout: 10000,

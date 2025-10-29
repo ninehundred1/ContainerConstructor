@@ -2,17 +2,20 @@ import Scene from '../components/Scene'
 import PresetSelector from '../components/PresetSelector'
 import CategoryItemSelector from '../components/CategoryItemSelector'
 import { SaveConfigModal } from '../components/SaveConfigModal'
+import { LoadConfigModal } from '../components/LoadConfigModal'
+import { ConfirmSubmitModal } from '../components/ConfirmSubmitModal'
 import { useContainerTypes, useColors, useEnvironments } from '../hooks/useContainers'
 import { useConfiguratorStore } from '../store/useConfiguratorStore'
-import { useAuth } from '../context/AuthContext'
 import { configurationService } from '../services/configurationService'
+import { formatPrice } from '../utils/format'
 import { useState, useEffect, useRef } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 export default function Configurator() {
+  const [searchParams] = useSearchParams()
   const { data: containerTypes } = useContainerTypes()
   const { data: colors } = useColors()
   const { data: environments } = useEnvironments()
-  const { isAuthenticated } = useAuth()
   
   const containers = useConfiguratorStore((state) => state.containers)
   const selectedContainerId = useConfiguratorStore((state) => state.selectedContainerId)
@@ -30,23 +33,25 @@ export default function Configurator() {
   const setPhotoMode = useConfiguratorStore((state) => state.setPhotoMode)
   const setTransformMode = useConfiguratorStore((state) => state.setTransformMode)
   const setConfigMetadata = useConfiguratorStore((state) => state.setConfigMetadata)
+  const loadPreset = useConfiguratorStore((state) => state.loadPreset)
+  const clearContainers = useConfiguratorStore((state) => state.clearContainers)
   
   const [defaultColorId] = useState(1)
   const [defaultColorHex] = useState('#0284c7')
   const [expandedSection, setExpandedSection] = useState<'presets' | 'items' | null>(null)
   const [inventoryExpanded, setInventoryExpanded] = useState(true)
   const [showSaveModal, setShowSaveModal] = useState(false)
-  const [saveError, setSaveError] = useState('')
+  const [showLoadModal, setShowLoadModal] = useState(false)
+  const [showSubmitModal, setShowSubmitModal] = useState(false)
+  const [showSuccessMessage, setShowSuccessMessage] = useState(false)
+  const [successMessage, setSuccessMessage] = useState('')
+  const [userEmail, setUserEmail] = useState('')
+  const [hasShownLoadPrompt, setHasShownLoadPrompt] = useState(false)
   const selectedItemRefs = useRef<{[key: string]: HTMLDivElement | null}>({})
   
   const selectedContainer = containers.find(c => c.id === selectedContainerId)
   
   const handleSave = async (name: string) => {
-    if (!isAuthenticated) {
-      setSaveError('Please login to save configurations')
-      return
-    }
-
     const configData = {
       name,
       config_data: {
@@ -63,38 +68,90 @@ export default function Configurator() {
       },
     }
 
+    if (currentConfigId) {
+      const updated = await configurationService.update(currentConfigId, configData)
+      setConfigMetadata(updated.id, updated.name, updated.status)
+    } else {
+      const created = await configurationService.create(configData)
+      setConfigMetadata(created.id, created.name, created.status)
+    }
+    setShowSaveModal(false)
+  }
+
+  const handleUpdate = async () => {
+    if (!currentConfigId || !currentConfigName) return
+    
+    const configData = {
+      name: currentConfigName,
+      config_data: {
+        containers: containers.map(c => ({
+          typeId: c.typeId,
+          typeName: c.typeName,
+          colorId: c.colorId,
+          colorHex: c.colorHex,
+          position: c.position,
+          rotation: c.rotation,
+          price: c.price,
+        })),
+        environment: selectedEnvironment,
+      },
+    }
+
     try {
-      if (currentConfigId) {
-        const updated = await configurationService.update(currentConfigId, configData)
-        setConfigMetadata(updated.id, updated.name, updated.status)
-      } else {
-        const created = await configurationService.create(configData)
-        setConfigMetadata(created.id, created.name, created.status)
-      }
-      setShowSaveModal(false)
-    } catch (err: any) {
-      setSaveError(err.message || 'Failed to save configuration')
-      throw err
+      const updated = await configurationService.update(currentConfigId, configData)
+      setConfigMetadata(updated.id, updated.name, updated.status)
+      setSuccessMessage('Build updated successfully!')
+      setShowSuccessMessage(true)
+      setTimeout(() => setShowSuccessMessage(false), 3000)
+    } catch (error) {
+      console.error('Failed to update configuration:', error)
+      alert('Failed to update build. Please try again.')
     }
   }
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (comments: string, rentalStart: string, rentalEnd: string) => {
     if (!currentConfigId) {
       alert('Please save the configuration first')
       return
     }
 
-    if (window.confirm('Submit this configuration for review?')) {
-      try {
-        const submitted = await configurationService.submit(currentConfigId)
-        setConfigMetadata(submitted.id, submitted.name, submitted.status)
-        alert('Configuration submitted successfully!')
-      } catch (err: any) {
-        alert(err.message || 'Failed to submit configuration')
-      }
-    }
+    const submitted = await configurationService.submit(currentConfigId, comments, rentalStart, rentalEnd)
+    setConfigMetadata(submitted.id, submitted.name, submitted.status)
+    setShowSubmitModal(false)
+    setSuccessMessage('Configuration submitted successfully!')
+    setShowSuccessMessage(true)
+    setTimeout(() => setShowSuccessMessage(false), 3000)
+  }
+
+  const handleLoadConfig = (config: any) => {
+    loadPreset(config.config_data)
+    setConfigMetadata(config.id, config.name, config.status)
+    setEnvironment(config.config_data.environment || 'city')
+  }
+
+  const handleStartNew = () => {
+    clearContainers()
+    setConfigMetadata(null, null, 'draft')
   }
   
+  useEffect(() => {
+    const configId = searchParams.get('config')
+    if (configId) {
+      configurationService.get(configId)
+        .then((config) => {
+          console.log('Loaded config:', config)
+          loadPreset(config.config_data)
+          setConfigMetadata(config.id, config.name, config.status)
+          setEnvironment(config.config_data.environment || 'city')
+          setUserEmail(config.user_email || '')
+          setHasShownLoadPrompt(true)
+        })
+        .catch((err) => {
+          console.error('Failed to load config from URL:', err)
+        })
+    }
+  }, [searchParams, loadPreset, setConfigMetadata, setEnvironment])
+
   useEffect(() => {
     if (selectedContainerId && selectedItemRefs.current[selectedContainerId]) {
       selectedItemRefs.current[selectedContainerId]?.scrollIntoView({
@@ -113,7 +170,7 @@ export default function Configurator() {
           <div className="flex items-start justify-between gap-4 mb-2">
             <div className="flex-1">
               <h2 className="text-lg font-bold">
-                {currentConfigName || '3D Configurator'}
+                {currentConfigName || 'New Build'}
               </h2>
               {configStatus !== 'draft' && (
                 <span className="text-xs text-gray-400 capitalize">
@@ -121,24 +178,29 @@ export default function Configurator() {
                 </span>
               )}
             </div>
-            {isAuthenticated && (
-              <div className="flex gap-2">
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  selectContainer(null)
+                  if (currentConfigId) {
+                    handleUpdate()
+                  } else {
+                    setShowSaveModal(true)
+                  }
+                }}
+                className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+              >
+                {currentConfigId ? 'Update' : 'Save'}
+              </button>
+              {currentConfigId && configStatus !== 'submitted' && (
                 <button
-                  onClick={() => setShowSaveModal(true)}
-                  className="px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+                  onClick={() => setShowSubmitModal(true)}
+                  className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors"
                 >
-                  Save
+                  Submit
                 </button>
-                {currentConfigId && configStatus !== 'submitted' && (
-                  <button
-                    onClick={handleSubmit}
-                    className="px-3 py-1 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition-colors"
-                  >
-                    Submit
-                  </button>
-                )}
-              </div>
-            )}
+              )}
+            </div>
           </div>
           <p className="text-sm text-gray-400">
             {photoMode ? 'Photo Mode Active' : 'Use mouse to orbit • Scroll to zoom'}
@@ -151,6 +213,32 @@ export default function Configurator() {
           onSave={handleSave}
           initialName={currentConfigName || ''}
         />
+
+        <LoadConfigModal
+          isOpen={showLoadModal}
+          onClose={() => setShowLoadModal(false)}
+          onLoad={handleLoadConfig}
+          onStartNew={handleStartNew}
+        />
+
+        <ConfirmSubmitModal
+          isOpen={showSubmitModal}
+          onClose={() => setShowSubmitModal(false)}
+          onConfirm={handleSubmit}
+          userEmail={userEmail}
+          dailyTotal={containers.reduce((sum, c) => sum + (c.price || 0), 0)}
+        />
+
+        {showSuccessMessage && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
+            <div className="bg-green-600 text-white px-8 py-4 rounded-lg shadow-2xl flex items-center gap-3 animate-fade-in">
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              <span className="font-medium text-lg">{successMessage}</span>
+            </div>
+          </div>
+        )}
         
         <button
           onClick={() => setPhotoMode(!photoMode)}
@@ -172,7 +260,7 @@ export default function Configurator() {
               <div className="flex items-center gap-3">
                 <h3 className="text-sm font-bold">Total</h3>
                 <div className="text-lg font-bold text-green-400">
-                  ${containers.reduce((sum, c) => sum + (c.price || 0), 0).toFixed(2)}
+                  ${formatPrice(containers.reduce((sum, c) => sum + (c.price || 0), 0))}/day
                 </div>
               </div>
               <span className="text-gray-400 text-sm">
@@ -198,7 +286,7 @@ export default function Configurator() {
                     >
                       <div className="flex-1 min-w-0 mr-2">
                         <div className="font-medium truncate">{container.typeName}</div>
-                        <div className="text-gray-400">${container.price?.toFixed(2) || '0.00'}</div>
+                        <div className="text-gray-400">${formatPrice(container.price || 0)}</div>
                       </div>
                       <button
                         onClick={(e) => {

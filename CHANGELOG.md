@@ -12,11 +12,106 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Planned
 - Interior style customization
 - Mobile optimization (LOD system, touch controls)
-- Configuration save/load with authentication
-- Quote request system with email notifications
 - Virtual tour mode (first-person walkthrough)
 - AR preview with WebXR
-- Configuration templates gallery
+- Advanced filtering and search
+- Multi-language support
+
+---
+
+## [1.0.0-alpha.5] - 2025-10-29
+
+### Added
+- **Rental Period Management System**
+  - Added rental_start and rental_end DateField to Configuration model
+  - Real-time rental period calculation with daily pricing
+  - Total price calculation based on date range (days × daily rate)
+  - Date picker inputs in submission modal with validation
+  - Display format: "X days × $Y,XXX/day = Total: $Z,ZZZ"
+  - Minimum date validation (no past dates, end after start)
+  - Edit rental dates functionality in Your Builds page
+
+- **Enhanced Admin Submissions Page**
+  - Rental Start and Rental End columns in submissions table
+  - Total Price column with breakdown display (13×$7,100 format)
+  - Compact text sizing (text-xs) for better table density
+  - Clickable configuration names opening detail modals
+  - Configuration detail modal matching Your Builds card layout
+  - Status change modal with three status options (Submitted, Reviewed, Approved)
+  - Customer information display (username, email)
+  - Humanize template tags for thousand separators
+
+- **Profile Dropdown System**
+  - Profile button in navbar with user initials (first + last name)
+  - Dropdown menu showing username and email
+  - Admin navigation links (Submissions, 3D Models) for staff users
+  - Logout functionality moved from navbar to profile dropdown
+  - Grouped admin links in bordered box with "ADMIN" label
+  - Click-outside and ESC key handling
+
+- **UI/UX Improvements**
+  - Reduced all page headers by 40% (text-4xl to text-2xl)
+  - Removed Home link from navbar (GH Containers logo serves as home)
+  - About link only shows when not authenticated
+  - Configurator link with hammer-and-wrench emoji (🛠️)
+  - Admin section boxed design with label
+  - Edit button for configurations with pencil icon
+  - Thousand separator formatting for all prices using intcomma filter
+  - Daily rate display (/day suffix) throughout application
+  - Consistent card layouts and styling
+
+### Changed
+- **Configuration Model Updates**
+  - Added rental_start and rental_end fields (nullable DateField)
+  - Added comments field for user notes and questions
+  - Updated serializers to include rental dates and comments
+  - Modified views to calculate daily_price, rental_days, and total_price
+
+- **Your Builds Page Enhancements**
+  - Renamed total to daily_price in display
+  - Added rental period information box (blue theme)
+  - Edit modal now includes date pickers and comments
+  - Price calculations include rental period breakdown
+  - Build items sorted by price (highest first)
+
+- **Navigation Structure**
+  - Removed redundant Home and Models links
+  - Consolidated admin features in profile dropdown
+  - Cleaner navbar with fewer items
+  - Better separation of user vs admin navigation
+
+### Fixed
+- Missing humanize template library in admin_submissions.html
+- Status modal and details modal z-index conflicts
+- Edit modal not passing rental dates correctly
+- Price formatting inconsistencies across pages
+
+### Technical
+- **New Migrations**: 
+  - 0004_configuration_comments.py
+  - 0005_configuration_rental_end_configuration_rental_start.py
+- **New Templates**: 
+  - Profile dropdown in base.html
+  - Status change modal in admin_submissions.html
+  - Configuration details modal in admin_submissions.html
+  - Edit modal updates in your_builds.html
+- **Updated Models**: Configuration (rental_start, rental_end, comments fields)
+- **Updated Views**: 
+  - admin_submissions_view: Calculate prices and rental days
+  - your_builds_view: Calculate prices and rental days
+  - ConfigurationViewSet: Handle rental dates in PATCH requests
+- **Template Filters**: Added {% load humanize %} for intcomma filter
+
+### Database Schema Updates
+- Configuration table:
+  - rental_start: DateField (nullable)
+  - rental_end: DateField (nullable)
+  - comments: TextField (nullable)
+
+### Related Tasks
+- Task 3.5: Configuration save/submit system ✅ (enhanced with rental dates)
+- Task 3.12: Admin submission management ✅ (enhanced with status changes)
+- Task 3.14: Profile and authentication UI ✅
 
 ---
 

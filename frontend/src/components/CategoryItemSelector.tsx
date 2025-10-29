@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useConfiguratorStore } from '../store/useConfiguratorStore'
+import { formatPrice } from '../utils/format'
 
 interface Category {
   id: number
@@ -139,7 +140,7 @@ export default function CategoryItemSelector({ isExpanded, setIsExpanded }: { is
                             )}
                           </div>
                           <div className="text-sm font-medium text-white text-center line-clamp-2 min-h-[2.5rem]">{item.name}</div>
-                          <div className="text-xs text-gray-400 text-center">${item.base_price}/day</div>
+                          <div className="text-xs text-gray-400 text-center">${formatPrice(parseFloat(item.base_price))}/day</div>
                         </button>
                       ))}
                       
@@ -159,7 +160,7 @@ export default function CategoryItemSelector({ isExpanded, setIsExpanded }: { is
                             )}
                           </div>
                           <div className="text-sm font-medium text-white text-center line-clamp-2 min-h-[2.5rem]">{item.name}</div>
-                          <div className="text-xs text-gray-400 text-center">${item.base_price}</div>
+                          <div className="text-xs text-gray-400 text-center">${formatPrice(parseFloat(item.base_price))}</div>
                         </button>
                       ))}
                     </div>

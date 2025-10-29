@@ -53,8 +53,7 @@ class ConfigurationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
         
-        instance.is_active = False
-        instance.save(update_fields=['is_active'])
+        instance.delete()
         
         return Response(status=status.HTTP_204_NO_CONTENT)
     
@@ -83,10 +82,17 @@ class ConfigurationViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN
             )
         
+        comments = request.data.get('comments', '')
+        rental_start = request.data.get('rental_start')
+        rental_end = request.data.get('rental_end')
+        
         config.is_submitted = True
         config.status = 'submitted'
         config.submitted_at = timezone.now()
-        config.save(update_fields=['is_submitted', 'status', 'submitted_at'])
+        config.comments = comments
+        config.rental_start = rental_start
+        config.rental_end = rental_end
+        config.save(update_fields=['is_submitted', 'status', 'submitted_at', 'comments', 'rental_start', 'rental_end'])
         
         serializer = self.get_serializer(config)
         return Response(serializer.data)

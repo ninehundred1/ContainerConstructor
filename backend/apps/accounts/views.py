@@ -3,6 +3,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
+from django.contrib.auth import logout
+from django.shortcuts import redirect
 from .serializers import UserSerializer, UserRegistrationSerializer
 
 
@@ -23,3 +25,8 @@ def register_view(request):
         }, status=status.HTTP_201_CREATED)
     
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+def logout_view(request):
+    logout(request)
+    return redirect('/')

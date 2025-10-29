@@ -14,8 +14,8 @@ class ConfigurationSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'user', 'user_username', 'user_email', 'name', 'description',
             'config_data', 'thumbnail_url', 'is_public', 'view_count',
-            'last_viewed_at', 'status', 'is_submitted', 'submitted_at',
-            'created_at', 'updated_at'
+            'last_viewed_at', 'status', 'is_submitted', 'submitted_at', 'comments',
+            'rental_start', 'rental_end', 'created_at', 'updated_at'
         ]
         read_only_fields = ['id', 'user', 'view_count', 'last_viewed_at', 'submitted_at', 'created_at', 'updated_at']
     
@@ -43,8 +43,8 @@ class ConfigurationListSerializer(serializers.ModelSerializer):
         model = Configuration
         fields = [
             'id', 'user_username', 'user_email', 'name', 'thumbnail_url',
-            'is_public', 'view_count', 'status', 'is_submitted', 'submitted_at',
-            'created_at', 'updated_at'
+            'is_public', 'view_count', 'status', 'is_submitted', 'submitted_at', 'comments',
+            'rental_start', 'rental_end', 'created_at', 'updated_at'
         ]
         read_only_fields = fields
 

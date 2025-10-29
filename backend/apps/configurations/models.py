@@ -30,6 +30,9 @@ class Configuration(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
     is_submitted = models.BooleanField(default=False)
     submitted_at = models.DateTimeField(null=True, blank=True)
+    comments = models.TextField(blank=True, help_text="User comments, wishes, and questions")
+    rental_start = models.DateField(null=True, blank=True, help_text="Rental period start date")
+    rental_end = models.DateField(null=True, blank=True, help_text="Rental period end date")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
