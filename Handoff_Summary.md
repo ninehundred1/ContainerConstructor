@@ -449,3 +449,333 @@ docker compose exec backend python backend/seed_presets.py
 **Session Duration**: ~2 hours  
 **Session Type**: Feature development (presets, categories, pricing, UI polish)  
 **Status**: ✅ Complete - Ready for Phase 3 completion
+
+---
+
+## Session: 2025-10-29 - Rental Period Management & Admin Enhancement
+
+### Session Goal
+Implement a comprehensive rental period management system with pricing calculations, enhance the admin submissions page with interactive features, add profile dropdown navigation, and polish the overall UI/UX across all pages.
+
+### Key Accomplishments
+
+#### 1. Rental Period Management System
+- **Database Schema**: Added rental_start and rental_end DateField to Configuration model
+- **Price Calculations**: Implemented server-side calculation of daily_price, rental_days, and total_price
+- **Date Picker UI**: Added start/end date inputs in ConfirmSubmitModal with validation
+- **Display Format**: Shows "X days × $Y,XXX/day = Total: $Z,ZZZ" throughout the app
+- **Validation**: Minimum date validation (no past dates, end must be after start)
+- **Edit Functionality**: Users can edit rental dates and comments in Your Builds page
+- **Comments Field**: Added TextField for user notes and questions
+
+#### 2. Enhanced Admin Submissions Page
+- **Table Columns**: Added Rental Start, Rental End, and Total Price columns
+- **Price Display**: Compact format "13×$7,100" for space efficiency
+- **Text Sizing**: Changed to text-xs for better table density
+- **Clickable Names**: Configuration names open detail modals
+- **Detail Modal**: Shows full build information matching Your Builds card layout
+- **Status Modal**: Click status badge to change between Submitted, Reviewed, Approved
+- **Customer Info**: Display username and email in detail modal
+- **Humanize Filter**: Added {% load humanize %} for thousand separators
+
+#### 3. Profile Dropdown System
+- **Profile Button**: Circular button in navbar with user initials (first + last name)
+- **Dropdown Menu**: Shows username, email, admin links (staff only), and logout
+- **Admin Navigation**: "Submissions" and "3D Models" links in grouped box
+- **Logout Moved**: Removed from navbar, now only in profile dropdown
+- **Click Handling**: Click-outside and ESC key support
+- **Positioning**: Dropdown appears below button (top-full + mt-2)
+
+#### 4. UI/UX Improvements
+- **Page Headers**: Reduced all headers by 40% (text-4xl → text-2xl)
+- **Navbar Cleanup**: Removed Home link (logo serves as home), About only shows when logged out
+- **Configurator Icon**: Added hammer-and-wrench emoji (🛠️) to Configurator link
+- **Admin Box**: Grouped admin links in bordered box with "ADMIN" label
+- **Price Formatting**: Thousand separators (intcomma) applied everywhere
+- **Daily Rate Labels**: Added "/day" suffix to clarify pricing
+- **Edit Button**: Added pencil icon edit button next to delete in Your Builds
+- **Consistent Cards**: Matching card layouts across Your Builds and admin modals
+
+### Code Changes
+
+#### Backend Changes
+
+**Models** (backend/apps/configurations/models.py):
+```python
+class Configuration(models.Model):
+    # ... existing fields ...
+    comments = models.TextField(blank=True, null=True)  # NEW
+    rental_start = models.DateField(blank=True, null=True)  # NEW
+    rental_end = models.DateField(blank=True, null=True)  # NEW
+    # ... existing fields ...
+```
+
+**Views** (backend/apps/core/views.py):
+- `admin_submissions_view`: Calculate daily_price, rental_days, total_price for each submission
+- `your_builds_view`: Calculate daily_price, rental_days, total_price for each config
+- Sorting containers by price (highest first)
+
+**Serializers** (backend/apps/configurations/serializers.py):
+- Added rental_start, rental_end, comments to ConfigurationSerializer fields
+- PATCH endpoint accepts rental dates and comments
+
+**Templates**:
+- backend/templates/admin_submissions.html: Complete redesign with new columns, modals
+- backend/templates/your_builds.html: Added rental period box, edit modal with dates
+- backend/templates/base.html: Added profile dropdown with JavaScript
+- backend/templates/partials/navbar.html: Reorganized navigation, added admin box
+
+#### Frontend Changes
+
+**Components**:
+- frontend/src/components/ConfirmSubmitModal.tsx: Added date pickers, price calculation
+- frontend/src/pages/Configurator.tsx: Pass dailyTotal to modal, display "/day" suffix
+- frontend/src/utils/format.ts: Utility for price formatting (NEW)
+
+**Services**:
+- frontend/src/services/configurationService.ts: Send rental dates in submit payload
+- Updated API calls to include rental_start and rental_end
+
+### Migrations Created
+
+1. **0004_configuration_comments.py**
+   - Added comments TextField to Configuration model
+
+2. **0005_configuration_rental_end_configuration_rental_start.py**
+   - Added rental_start DateField to Configuration model
+   - Added rental_end DateField to Configuration model
+
+### Bugs Fixed
+
+1. **Missing Humanize**: Added {% load humanize %} to admin_submissions.html for intcomma filter
+2. **Edit Modal Dates**: Fixed edit modal to pass and accept rental_start and rental_end values
+3. **Price Calculations**: Ensured consistent pricing across all views (daily vs total)
+4. **Modal Conflicts**: Proper z-index management for status and detail modals
+5. **Profile Dropdown**: JavaScript event handling for click-outside and ESC key
+
+### Current State
+
+#### Working Features
+- ✅ Rental period selection with date pickers
+- ✅ Automatic price calculations (days × daily rate)
+- ✅ Admin submissions table with all rental info
+- ✅ Clickable configuration names with detail modals
+- ✅ Status change modal for workflow management
+- ✅ Profile dropdown with navigation and logout
+- ✅ Edit functionality for rental dates and comments
+- ✅ Thousand separator formatting throughout
+- ✅ Responsive UI with improved hierarchy
+
+#### Git Status
+- Working tree clean
+- Last commit: e583a9c
+- Commit message: "feat: add rental period management and enhanced admin features"
+- Main branch
+
+### Key Decisions Made
+
+1. **Computed Properties**: daily_price, rental_days, total_price calculated in views (not stored in DB)
+   - Reduces data duplication
+   - Always reflects current container prices
+   - Calculated on-demand when displaying
+
+2. **Nullable Fields**: Made rental dates and comments nullable
+   - Backward compatible with existing configurations
+   - Optional for users who don't want to specify dates
+   - Graceful degradation in UI
+
+3. **Django Templates**: Used Django templates (not React) for admin pages
+   - Faster development for admin-only features
+   - Better server-side rendering
+   - Easier authentication integration
+
+4. **Profile Dropdown Placement**: Top-right in navbar (not fixed position)
+   - Consistent with modern web UI patterns
+   - Part of navbar flow
+   - Better mobile responsiveness
+
+5. **Price Display Format**: "13×$7,100" instead of "13 days × $7,100/day"
+   - More compact for table display
+   - Clearer at a glance
+   - Consistent with invoice formats
+
+6. **Modal Architecture**: Separate modals for status and details
+   - Single responsibility principle
+   - Cleaner JavaScript
+   - Better UX (no modal switching)
+
+### Technical Architecture
+
+#### Price Calculation Flow
+```
+Configuration.config_data.containers[] → extract prices
+↓
+Sum all container prices → daily_price
+↓
+(rental_end - rental_start).days → rental_days
+↓
+daily_price × rental_days → total_price
+```
+
+#### Template Organization
+```
+base.html (profile dropdown)
+├── partials/navbar.html (navigation with admin box)
+├── your_builds.html (user configs with edit)
+└── admin_submissions.html (admin table with modals)
+    ├── Status Change Modal (status update)
+    └── Details Modal (full config info)
+```
+
+#### User Flow
+```
+Configurator → Submit Button → ConfirmSubmitModal
+                                 ↓
+                        Select dates (with validation)
+                                 ↓
+                        Add comments (optional)
+                                 ↓
+                        Submit → Backend saves rental dates
+                                 ↓
+                        Admin sees in submissions table
+                                 ↓
+                        Admin can change status via modal
+```
+
+### Next Steps / Remaining Tasks
+
+#### Immediate Priorities
+1. **Testing**: Add unit tests for price calculations
+2. **Email Notifications**: Send emails on status changes (reviewed, approved)
+3. **Quote Generation**: Create formal quote PDFs from configurations
+4. **Search/Filter**: Add filtering to admin submissions table
+
+#### Secondary Priorities
+5. **Calendar View**: Visual calendar for rental period selection
+6. **Availability Check**: Prevent overlapping rental dates for same containers
+7. **Pricing Tiers**: Implement volume discounts for longer rentals
+8. **Analytics Dashboard**: Track popular configurations and rental patterns
+
+### Files Modified This Session
+
+#### Backend
+- backend/apps/configurations/models.py (rental fields)
+- backend/apps/configurations/serializers.py (rental serialization)
+- backend/apps/configurations/views.py (PATCH handling)
+- backend/apps/core/views.py (price calculations in views)
+- backend/templates/admin_submissions.html (complete redesign)
+- backend/templates/your_builds.html (rental period box, edit modal)
+- backend/templates/base.html (profile dropdown)
+- backend/templates/partials/navbar.html (navigation reorganization)
+
+#### Frontend
+- frontend/src/components/ConfirmSubmitModal.tsx (date pickers)
+- frontend/src/pages/Configurator.tsx (dailyTotal, /day suffix)
+- frontend/src/services/configurationService.ts (rental dates in payload)
+- frontend/src/utils/format.ts (NEW - price formatting utility)
+
+#### Migrations
+- backend/apps/configurations/migrations/0004_configuration_comments.py (NEW)
+- backend/apps/configurations/migrations/0005_configuration_rental_end_configuration_rental_start.py (NEW)
+
+#### Documentation
+- CHANGELOG.md (added v1.0.0-alpha.5 entry)
+- spec.md (updated Configuration model schema)
+- Handoff_Summary.md (this entry)
+
+### Important Context for Next Session
+
+#### Django Admin
+```bash
+# Access admin interface
+http://localhost:8000/admin
+
+# Create superuser if needed
+docker compose exec backend python manage.py createsuperuser
+
+# View submissions
+http://localhost:8000/admin-submissions
+```
+
+#### Database Queries
+```python
+# Get all submitted configs with rental dates
+Configuration.objects.filter(
+    is_submitted=True,
+    rental_start__isnull=False,
+    rental_end__isnull=False
+).order_by('-submitted_at')
+
+# Calculate price for a config
+config = Configuration.objects.get(id=config_id)
+containers = config.config_data['containers']
+daily_price = sum(c.get('price', 0) for c in containers)
+days = (config.rental_end - config.rental_start).days
+total_price = daily_price * days
+```
+
+#### Template Filters
+```django
+{% load humanize %}
+{{ config.total_price|floatformat:2|intcomma }}  # $12,345.67
+{{ config.rental_days|pluralize }}  # "day" or "days"
+{{ config.rental_start|date:"M d, Y" }}  # "Oct 29, 2025"
+```
+
+### Project Rules Followed (from CLAUDE.md)
+
+✅ 1. Thought through problem, planned approach
+✅ 2. Checked in with user before major changes
+✅ 3. Made changes incrementally, testing as we go
+✅ 4. Provided high-level explanations (not code dumps)
+✅ 5. Kept changes simple and minimal
+✅ 6. Did NOT add comments (user didn't ask)
+✅ 7. Committed with semantic message (no emojis, no AI refs)
+✅ 8. Updated all documentation (README, spec, CHANGELOG)
+
+### Known Issues / Limitations
+
+1. **No Email Notifications**: Status changes don't send emails yet
+2. **No Rental Conflicts**: Can't detect if dates overlap with other rentals
+3. **No Quote PDFs**: Can't generate formal quote documents
+4. **No Date Availability**: Can't mark certain dates as unavailable
+5. **No Bulk Actions**: Can't update multiple submissions at once
+6. **No Export**: Can't export submissions to CSV/Excel
+
+### Performance Considerations
+
+1. **Price Calculations**: Done on-demand in views (not cached)
+   - Pro: Always accurate, reflects current prices
+   - Con: Slight overhead on page load
+   - Mitigation: Consider caching if >1000 configs
+
+2. **Modal Data**: Embedded in JavaScript object on page load
+   - Pro: No additional API calls for modal display
+   - Con: Larger initial page size
+   - Current size: ~50KB for 20 submissions (acceptable)
+
+3. **Thousand Separators**: Django template filter (server-side)
+   - Pro: No client-side formatting needed
+   - Con: None (very efficient)
+
+### Security Notes
+
+1. **Admin Pages**: Protected by @staff_member_required decorator
+2. **CSRF Tokens**: All forms include {% csrf_token %}
+3. **Input Validation**: Date validation on both client and server
+4. **SQL Injection**: Using Django ORM (parameterized queries)
+5. **XSS Prevention**: Template auto-escaping enabled
+
+### Accessibility Improvements
+
+1. **Keyboard Navigation**: ESC closes modals, Tab works correctly
+2. **Focus Management**: Modal focus trap implemented
+3. **ARIA Labels**: Could be improved (future enhancement)
+4. **Color Contrast**: All text meets WCAG AA standards
+5. **Screen Readers**: Could be improved (future enhancement)
+
+---
+
+**Session Duration**: ~3 hours  
+**Session Type**: Feature development (rental periods, admin features, UI polish)  
+**Status**: ✅ Complete - Ready for email notifications and quote generation

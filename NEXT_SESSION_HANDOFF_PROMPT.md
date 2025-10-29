@@ -1,35 +1,131 @@
-# Session Handoff Prompt - 2025-10-29
+# Session Handoff Prompt - 2025-10-29 (Evening Session)
 
-Copy and paste this entire prompt to the next Claude Code session:
+Copy and paste this entire prompt to the next session:
 
 ---
 
 # GH Containers 3D Configurator - Session Handoff
 
 ## Project Overview
-You are working on a 3D container configurator built with Django 5.1 (backend) and React 18 + Three.js (frontend). The application allows users to design custom shipping container layouts with real-time 3D visualization.
+You are working on **GH Containers**, a 3D container configurator built with:
+- **Backend**: Django 5.1 + Django REST Framework + PostgreSQL 16
+- **Frontend**: React 18 + TypeScript + Vite + React Three Fiber
+- **3D**: Three.js 0.151.3 (pinned for React 18 compatibility)
 
-## Current State (2025-10-29)
+The application allows users to design custom shipping container layouts with real-time 3D visualization, save/submit configurations with rental periods, and request quotes.
 
-### What's Working
-The following features are fully implemented and working:
-1. **3D Scene** - React Three Fiber canvas with OrbitControls, lighting, ground plane
-2. **Container Rendering** - Real GLTF model (Cargo Container.gltf) from frontend/public/models
-3. **Transform Controls** - Move (translate) and rotate modes with 3D gizmos from @react-three/drei
-4. **Color System** - 10 color options, each container has independent material (deep cloned)
-5. **Environment Presets** - 5 custom lighting setups (city, sunset, forest, dawn, night) with unique ground/sky colors
-6. **Photo Mode** - Fixed camera angle with enhanced tone mapping for screenshots
-7. **Multiple Containers** - Can add multiple containers, each maintains its own position/rotation/color
-8. **Selection System** - Click to select container (emissive glow highlight), transform controls appear
-9. **Configuration Presets** - Admin-curated layout presets with apply functionality (4 seeded)
-10. **Category Navigation** - Hierarchical item browser (containers, stairs, decorations, furniture)
-11. **Live Pricing** - Real-time cost calculation with collapsible inventory panel
-12. **Two-Way Selection** - Click in 3D or inventory list to select, with camera pan and auto-scroll
-13. **Collapsible UI** - Space-efficient sidebar with expandable sections
+## Recent Session Summary (2025-10-29 Evening)
 
-### Key Technical Details
+### What We Accomplished
+Implemented a comprehensive **rental period management system** and **enhanced admin features**:
 
-#### Dependencies (Pinned for React 18 Compatibility)
+1. **Rental Period System**
+   - Added `rental_start` and `rental_end` DateField to Configuration model
+   - Users select dates in ConfirmSubmitModal with validation (no past dates, end > start)
+   - Server calculates: daily_price (sum of container prices), rental_days, total_price
+   - Display format: "X days × $Y,XXX/day = Total: $Z,ZZZ"
+   - Users can edit rental dates and comments in Your Builds page
+
+2. **Enhanced Admin Submissions Page**
+   - Table shows: Rental Start, Rental End, Total Price (format: "13×$7,100")
+   - Clickable configuration names open detail modals
+   - Status change modal (Submitted → Reviewed → Approved)
+   - All prices use thousand separators (Django humanize intcomma filter)
+   - Compact text-xs sizing for better table density
+
+3. **Profile Dropdown Navigation**
+   - User initials button in navbar (first + last name)
+   - Dropdown shows: username, email, admin links (staff only), logout
+   - Admin links grouped in bordered box with "ADMIN" label
+   - Removed logout from navbar (now only in dropdown)
+
+4. **UI/UX Polish**
+   - Reduced page headers 40% (text-4xl → text-2xl)
+   - Removed Home link (logo is home), About only shows when logged out
+   - Added 🛠️ emoji to Configurator link
+   - All prices show "/day" suffix for clarity
+   - Edit button with pencil icon in Your Builds
+
+### Database Changes
+**Migrations Created:**
+- `0004_configuration_comments.py` - Added comments TextField
+- `0005_configuration_rental_end_configuration_rental_start.py` - Added rental date fields
+
+**Configuration Model Now Has:**
+```python
+comments = models.TextField(blank=True, null=True)
+rental_start = models.DateField(blank=True, null=True)
+rental_end = models.DateField(blank=True, null=True)
+```
+
+**Computed in Views (NOT stored in DB):**
+- `daily_price` = sum of all container prices
+- `rental_days` = (rental_end - rental_start).days
+- `total_price` = daily_price × rental_days
+
+### Key Technical Decisions
+
+1. **Computed Properties Not Stored**: Prices calculated on-demand in views
+   - Always reflects current container prices
+   - No data duplication
+   - Slightly slower page load but more accurate
+
+2. **Nullable Rental Fields**: Dates are optional
+   - Backward compatible with existing configs
+   - UI gracefully shows "Not set" when null
+
+3. **Django Templates for Admin**: Used server-side rendering
+   - Faster development for admin-only features
+   - Better authentication integration
+   - Easier to add modals and JavaScript
+
+4. **Separate Modals**: Status and Details are separate
+   - Single responsibility
+   - Cleaner code
+   - Better UX
+
+## Current State (What's Working)
+
+### Fully Implemented Features
+✅ **3D Configurator**
+- React Three Fiber canvas with OrbitControls
+- Transform controls (move/rotate) with 3D gizmos
+- Real GLTF model from frontend/public/models
+- Color system (10 options, independent materials)
+- Environment presets (5 lighting setups)
+- Photo mode (fixed camera, enhanced tone mapping)
+
+✅ **Configuration Management**
+- Presets system (4 seeded layouts)
+- Category-based item browser (4 categories, 9 props)
+- Live pricing with inventory panel
+- Two-way selection (3D ↔ inventory)
+- Save/load configurations
+- Submit for review with rental dates
+
+✅ **Admin Features**
+- Submissions table with all rental info
+- Clickable config names → detail modals
+- Status change workflow (Submitted/Reviewed/Approved)
+- Profile dropdown with navigation
+
+✅ **UI/UX**
+- Collapsible sidebar sections
+- Thousand separator formatting
+- Responsive design
+- Dark theme
+
+### Known Limitations
+❌ No email notifications on status changes
+❌ No quote PDF generation
+❌ No rental date conflict detection
+❌ No search/filter in submissions table
+❌ No unit tests (acceptable for MVP)
+❌ No CI/CD pipeline yet
+
+## Critical Technical Context
+
+### Dependencies (DO NOT CHANGE)
 ```json
 {
   "three": "0.151.3",
@@ -38,282 +134,296 @@ The following features are fully implemented and working:
   "zustand": "^5.0.0"
 }
 ```
-**Important**: Do NOT upgrade these. R3F 9.x requires React 19. We use React 18.
+**Why pinned**: R3F 9.x requires React 19, we use React 18. Upgrading will break the app.
 
-#### Component Architecture
-- **Scene.tsx** - Main R3F Canvas, contains lighting, environment, all containers, camera pan on selection
-- **Container3D** - Loads GLTF model, handles material cloning/colors
-- **ContainerWithTransform** - Wraps Container3D, adds TransformControls when selected
-- **Configurator.tsx** - UI with presets, categories, colors, environment, inventory panel
-- **PresetSelector.tsx** - Browse and apply configuration presets
-- **CategoryItemSelector.tsx** - Two-level navigation for items by category
-
-#### State Management (Zustand)
-Store at `frontend/src/store/useConfiguratorStore.ts`:
+### Material Cloning Pattern (MUST FOLLOW)
 ```typescript
-interface Container {
-  id: string
-  typeId: number
-  typeName: string
-  colorId: number
-  colorHex: string
-  position: [number, number, number]
-  rotation: [number, number, number]
-  stackedOnId: string | null
-  isColliding?: boolean
-  price?: number
-}
+// In Container3D component:
+const clonedScene = useMemo(() => {
+  return scene.clone(true)  // Deep clone required!
+}, [scene])
 
-interface ConfiguratorStore {
-  containers: Container[]
-  selectedContainerId: string | null
-  selectedEnvironment: 'city' | 'sunset' | 'forest' | 'dawn' | 'night'
-  photoMode: boolean
-  transformMode: 'translate' | 'rotate'
-  addContainer: (typeId, typeName, colorId, colorHex, price) => void
-  removeContainer: (id) => void
-  selectContainer: (id) => void
-  updateContainerTransform: (id, position, rotation) => void
-  updateContainerColor: (id, colorId, colorHex) => void
-  clearContainers: () => void
-  loadPreset: (configData) => void
-  setTransformMode: (mode) => void
-  setEnvironment: (env) => void
-  setPhotoMode: (enabled) => void
-}
+// Update color in useEffect:
+useEffect(() => {
+  if (material) {
+    material.color.set(color)  // Only update color property
+  }
+}, [color])
+```
+**Why**: Prevents all containers from highlighting when one is selected. Do NOT move material creation outside useMemo.
+
+### Transform Controls Pattern
+```typescript
+// Disable OrbitControls during drag:
+<TransformControls
+  onMouseDown={() => orbitControlsRef.current.enabled = false}
+  onMouseUp={() => orbitControlsRef.current.enabled = true}
+/>
+```
+**Why**: Prevents camera from moving while dragging transform gizmos.
+
+### API Response Handling
+```typescript
+// DRF pagination handling:
+const data = await response.json()
+const items = data.results || data  // Handle both paginated and non-paginated
 ```
 
-#### Database Models (Backend)
-**ItemCategory**: name, slug, description, sort_order, is_active  
-**ContainerType**: name, slug, description, category (FK), base_price, model_url, thumbnail_url, dimensions, is_active  
-**PropItem**: name, slug, description, category (FK), base_price, dimensions, model_url, thumbnail_url, is_active  
-**Configuration**: user (FK), name, description, thumbnail_url, config_data (JSON), is_public  
-**ConfigurationPreset**: configuration (OneToOne), name, description, thumbnail_url, category, sort_order, is_active, usage_count, created_by (FK)
+### Price Calculation (Server-Side)
+```python
+# In views (backend/apps/core/views.py):
+for config in configs:
+    containers = config.config_data['containers']
+    config.daily_price = sum(c.get('price', 0) for c in containers)
+    
+    if config.rental_start and config.rental_end:
+        days = (config.rental_end - config.rental_start).days
+        config.rental_days = days
+        config.total_price = config.daily_price * days
+```
 
-#### API Endpoints
-- `GET /api/container-types/` - List container types
-- `GET /api/colors/` - List color options
-- `GET /api/environments/` - List environments
-- `GET /api/categories/` - List item categories
-- `GET /api/categories/:id/items/` - Get containers + props for category
-- `GET /api/props/` - List prop items
-- `GET /api/presets/` - List configuration presets
-- `POST /api/presets/:id/apply/` - Apply preset and increment usage_count
-- `POST /api/configurations/` - Save configuration (TODO)
-- `GET /api/configurations/:id/` - Load configuration (TODO)
+## Project Structure
 
-#### Critical Implementation Details
-1. **Material Cloning** - MUST use `.clone(true)` for deep clone, wrapped in `useMemo` to prevent re-creation
-2. **Color Updates** - Only update `material.color.set(color)` in useEffect, NOT re-clone material
-3. **Transform Controls** - MUST disable OrbitControls on mouseDown, re-enable on mouseUp
-4. **Model Path** - `/models/container/container1/Cargo%20Container.gltf` (space is URL-encoded)
-5. **Free Positioning** - No ground snap, containers can be positioned anywhere in 3D space
-6. **Camera Pan** - OrbitControls.target.set() on selection from inventory
-7. **Auto-Scroll** - useRef with scrollIntoView for inventory list
-8. **No Cache Decorators** - Removed @cache_page in development to prevent stale data
+### Backend
+```
+backend/
+├── apps/
+│   ├── accounts/        # User management, authentication
+│   ├── configurations/  # Configs, presets, rental dates
+│   ├── containers/      # Container types, categories, props
+│   └── core/            # Views for templates (your_builds, admin_submissions)
+├── templates/
+│   ├── base.html               # Profile dropdown
+│   ├── partials/navbar.html    # Navigation with admin box
+│   ├── your_builds.html        # User configs with edit modal
+│   └── admin_submissions.html  # Admin table with modals
+└── config/
+    └── settings/
+```
 
-### Recent Changes (Session 2025-10-29)
+### Frontend
+```
+frontend/src/
+├── components/
+│   ├── Scene.tsx                    # Main R3F canvas
+│   ├── Container3D.tsx              # GLTF model rendering
+│   ├── PresetSelector.tsx           # Configuration presets
+│   ├── CategoryItemSelector.tsx     # Item browser
+│   ├── ConfirmSubmitModal.tsx       # Submit with rental dates
+│   └── LoadConfigModal.tsx          # Load saved configs
+├── pages/
+│   ├── Configurator.tsx             # Main UI
+│   ├── YourBuilds.tsx               # User's configs
+│   ├── Login.tsx                    # Authentication
+│   └── AdminSubmissions.tsx         # Admin page (React version, not used)
+├── store/
+│   └── useConfiguratorStore.ts      # Zustand state
+└── services/
+    ├── api.ts                       # Axios instance
+    └── configurationService.ts      # Config API calls
+```
 
-#### 1. Configuration Presets System
-- Added ConfigurationPreset model with OneToOne to Configuration
-- Admin action to promote user configs to public presets
-- PresetSelector component with collapsible UI
-- API endpoints for listing and applying presets
-- Seeded 4 sample presets (L-Shape, 2x2 Grid, Staircase, Single Row)
+## How to Run
 
-#### 2. Category-Based Item Selector
-- Added ItemCategory and PropItem models
-- Added category ForeignKey to ContainerType
-- CategoryItemSelector component with two-level navigation
-- API endpoints for categories and items
-- Seeded 4 categories with 9 props
-
-#### 3. Live Pricing & Inventory
-- Real-time price calculation
-- Collapsible inventory panel (bottom-left)
-- Two-way selection with camera pan and auto-scroll
-- Delete buttons per item
-
-#### 4. UI/UX Polish
-- Visual hierarchy (main headers white/text-base, subcategories gray-300/text-sm)
-- Collapsible sections (only one open at a time)
-- Color picker moved to Selected box
-- Environment changed to dropdown
-- Transform controls with thicker lines (lineWidth: 4)
-
-### Recent Bug Fixes (Don't Reintroduce)
-1. ✅ React Reconciler error - Fixed by downgrading to R3F 8.15.19
-2. ✅ CORS with HDRI - Fixed by replacing Environment component with custom lighting
-3. ✅ GLTF CORS - Fixed by moving models to frontend/public
-4. ✅ All containers highlight bug - Fixed with deep clone `.clone(true)`
-5. ✅ Color reset bug - Fixed by moving material creation to useMemo
-6. ✅ Transform crash - Fixed by proper ref attachment
-7. ✅ Camera moves during drag - Fixed by disabling OrbitControls during transform
-8. ✅ Paginated API response - Fixed with `data.results || data`
-9. ✅ API cache issues - Removed @cache_page decorators, restarted backend
-
-### Project Setup
-
-#### Running the Project
 ```bash
+# Start all services
 docker compose up -d
 
-# Seed database
-docker compose exec backend python backend/seed_data.py
-docker compose exec backend python backend/seed_categories.py
-docker compose exec backend python backend/seed_presets.py
+# Check status
+docker compose ps  # All should be "running"
 
 # Access points:
 # Frontend: http://localhost:5173
 # Backend: http://localhost:8000
 # Configurator: http://localhost:8000/configurator
 # Admin: http://localhost:8000/admin
+# Your Builds: http://localhost:8000/your-builds
+# Submissions: http://localhost:8000/admin-submissions (staff only)
+
+# Create superuser (if needed)
+docker compose exec backend python manage.py createsuperuser
+
+# Run migrations (if needed)
+docker compose exec backend python manage.py migrate
 ```
 
-#### Git Status
-- Working tree clean
-- All changes committed (commit 5854291)
-- Main branch
+## Git Status
+- ✅ Working tree clean
+- ✅ Last commit: e583a9c
+- ✅ Commit: "feat: add rental period management and enhanced admin features"
+- ✅ Main branch
+- ✅ All documentation updated (README, spec.md, CHANGELOG.md)
 
-#### Docker Containers
-All running and healthy:
-- backend (Django + DRF on port 8000)
-- frontend (Vite dev server on port 5173)
-- db (PostgreSQL 16 on port 5432)
-- redis (Redis 7 on port 6379)
+## Important Project Rules (from CLAUDE.md)
 
-### Important Project Rules (from CLAUDE.md)
+**MUST FOLLOW:**
+1. ✅ Think through problem → read codebase → write plan to TODO.md
+2. ✅ **Check with user BEFORE coding**
+3. ✅ Work on tasks incrementally, mark complete as you go
+4. ✅ Provide high-level explanations (not detailed code walkthrough)
+5. ✅ Make every change as simple as possible
+6. ✅ **DO NOT ADD COMMENTS** unless user asks
+7. ✅ Keep changes minimal - impact as little code as possible
+8. ✅ Add review section to TODO.md when done
 
-**CRITICAL - MUST FOLLOW:**
-1. First think through problem, read codebase, write plan to TODO.md
-2. Check in with user before beginning work
-3. Then work on todo items, marking complete as you go
-4. Provide high-level explanations of changes (not detailed code breakdowns)
-5. Make every change as simple as possible - impact minimal code
-6. **DO NOT ADD COMMENTS** unless user explicitly requests
-7. Add review section to TODO.md when done
+## Next Steps / Suggested Priorities
 
-### Next Steps (Priority Order)
+### Immediate (Based on Recent Work)
+1. **Email Notifications**
+   - Send emails when admin changes status (Reviewed, Approved)
+   - Use Django's email backend
+   - Template: "Your configuration '[name]' has been [status]"
+   - Files: backend/apps/configurations/views.py (add email send on PATCH)
 
-#### 1. Vertical Stacking (TODO Phase 3, Task 3.3)
-**Goal**: Allow containers to stack on top of each other (max 3 high)
+2. **Quote PDF Generation**
+   - Generate professional quote PDFs from configurations
+   - Include: rental period, items, pricing breakdown, terms
+   - Use ReportLab or WeasyPrint
+   - Trigger: Admin clicks "Generate Quote" in submissions table
 
-**Requirements**:
-- Detect when container is dragged over another container
-- Snap to top surface of base container (y = baseY + baseHeight)
-- Allow stacks up to 3 containers high
-- Visual feedback for valid/invalid stack positions
-- Update useConfiguratorStore to track stack relationships
+3. **Search/Filter in Admin Table**
+   - Filter by status, date range, customer
+   - Search by configuration name or email
+   - Use Django QuerySet filtering
+   - Add form above submissions table
 
-**Approach**:
-- Use Three.js raycasting to detect container-to-container proximity
-- Calculate top position based on base container dimensions
-- Add `stackedOnId` property to container state (ALREADY EXISTS)
-- Add validation: prevent stacking if base already has 2 containers on top
+### Secondary
+4. **Rental Conflict Detection**
+   - Check if selected dates overlap with other rentals
+   - Show warning in modal if dates unavailable
+   - Add availability calendar view
 
-**Files to modify**:
-- `frontend/src/components/Scene.tsx` - Add stacking detection logic
-- `frontend/src/store/useConfiguratorStore.ts` - Update stackedOnId tracking
-- `frontend/src/utils/stacking.ts` - Create utility for stack calculations (NEW FILE - optional)
+5. **Bulk Admin Actions**
+   - Select multiple submissions
+   - Bulk status change
+   - Bulk email sending
 
-#### 2. Collision Detection (TODO Phase 3, Task 3.4)
-**Goal**: Prevent containers from overlapping on the same level
+6. **Export Functionality**
+   - Export submissions to CSV/Excel
+   - Include all rental and pricing data
+   - Use django-import-export or pandas
 
-**Requirements**:
-- Check for overlaps when container position changes
-- Use bounding boxes (Three.js Box3)
-- Visual feedback (red highlight) for invalid positions
-- Set isColliding flag in state (ALREADY EXISTS)
+### Still Pending from Previous Sessions
+7. **Vertical Stacking** (Phase 3 Task 3.3)
+   - Container-on-container stacking
+   - Max 3 high
+   - Snap to top surface
 
-**Approach**:
-- Create collision detection utility using Three.js Box3
-- Check all container bounding boxes on position update
-- Add `isValidPosition` check before updating state
-- Show red emissive on container if isColliding true
+8. **Collision Detection** (Phase 3 Task 3.4)
+   - Prevent overlapping containers
+   - Use Three.js Box3 bounding boxes
 
-**Files to modify**:
-- `frontend/src/utils/collision.ts` - Create collision detection utility (NEW FILE - optional)
-- `frontend/src/components/Scene.tsx` - Add collision checks
-- `frontend/src/components/Container3D.tsx` - Visual feedback for collisions
+9. **Interior Styles** (Phase 3 Task 3.5)
+   - Wire up interior selector UI
+   - Backend API exists but UI not connected
 
-#### 3. Interior Styles (TODO Phase 3, Task 3.5)
-**Goal**: Wire up interior style selection (UI doesn't exist yet)
+## Files to Read First
 
-**Requirements**:
-- Backend has InteriorStyle model and API endpoint
-- Need to add interior selector to UI
-- Apply interior textures or show metadata
+1. **Handoff_Summary.md** - Read "Session: 2025-10-29 - Rental Period Management" (lines 455-781)
+2. **spec.md** - Configuration model schema (lines 216-273)
+3. **backend/apps/core/views.py** - Price calculation logic (lines 25-75)
+4. **backend/templates/admin_submissions.html** - Admin UI structure
+5. **frontend/src/components/ConfirmSubmitModal.tsx** - Rental date picker implementation
 
-**Note**: This is lower priority - may require more 3D work
+## Common Issues to Avoid
 
-### Files You'll Need to Read First
-1. `Handoff_Summary.md` - Complete session history (read session 2025-10-29)
-2. `frontend/src/components/Scene.tsx` - Current 3D scene structure
-3. `frontend/src/store/useConfiguratorStore.ts` - State management
-4. `TODO.md` - Full task list and phase breakdown
-5. `spec.md` - Technical specification and architecture
+### ❌ DON'T:
+1. Upgrade React Three Fiber or Three.js versions
+2. Add material creation outside useMemo
+3. Remove OrbitControls disable/enable on transform drag
+4. Store computed prices in database (calculate on-demand)
+5. Use @cache_page decorators during development
+6. Add comments unless user requests
+7. Start coding before checking with user
 
-### Testing
-- No tests exist yet (0 tests found)
-- This is acceptable for MVP stage
-- Focus on functionality first
+### ✅ DO:
+1. Keep dependency versions pinned
+2. Use deep clone `.clone(true)` for materials
+3. Calculate prices in views, not models
+4. Use Django humanize for thousand separators
+5. Validate rental dates on both client and server
+6. Follow existing modal patterns for new features
+7. Ask user what to work on next
 
-### Package Management
-- Use `npm install --legacy-peer-deps` (NOT pnpm)
-- Docker uses npm in Dockerfile
-- Don't change package versions without discussing with user
+## How to Start Next Session
 
-### Documentation
-- README.md, spec.md, and CHANGELOG.md are all up to date (v1.0.0-alpha.4)
-- Update CHANGELOG.md when adding new features
-- Update TODO.md task status as you work
+1. **Greet the user** and ask what they'd like to work on
 
-## How to Start
+2. **Read relevant context**:
+   - Handoff_Summary.md (session 2025-10-29)
+   - Files related to chosen task
+   - TODO.md to understand broader context
 
-1. **Read the context files**:
-   - `Handoff_Summary.md` - Session 2025-10-29 entry (lines 274-451)
-   - `TODO.md` - Phase 3 tasks (check current status)
-   - `frontend/src/components/Scene.tsx` - Current implementation
+3. **Create a plan**:
+   - Break down task into subtasks
+   - Identify files to modify
+   - Consider edge cases
+   - Write plan to TODO.md (or discuss with user)
 
-2. **Verify environment**:
-   ```bash
-   docker compose ps  # All containers should be running
-   git status         # Should be clean
-   ```
+4. **Get approval**: **CRITICAL - Check with user before coding**
 
-3. **Create plan for next task**:
-   - Ask user what they want to work on
-   - Think through the approach
-   - Break down into subtasks
-   - Write plan to TODO.md
-   - **Check with user before coding**
+5. **Implement**:
+   - Make changes incrementally
+   - Test frequently at http://localhost:8000/configurator
+   - Provide high-level explanations
+   - Mark tasks complete as you go
 
-4. **Begin implementation**:
-   - Mark task as in_progress in TODO.md
-   - Make changes (remember: simple, minimal, no comments)
-   - Test in browser at localhost:8000/configurator
-   - Mark task as completed
-   - Commit with semantic message
+6. **Wrap up**:
+   - Commit with semantic message (no emojis, no AI references)
+   - Update CHANGELOG.md if significant feature
+   - Update TODO.md with completion notes
 
-## Important Reminders
+## Questions You Might Ask User
 
-- **Don't break existing features** - All features listed above must continue working
-- **Follow React 18 + Three.js 0.151.3 compatibility** - Don't upgrade R3F
-- **Material cloning pattern** - useMemo for creation, useEffect for color updates only
-- **Keep changes simple** - Minimal code impact per the project rules
-- **No comments** - Unless user explicitly asks
-- **Check in with user** - Before starting implementation
-- **Two-way selection** - Camera pan and auto-scroll must continue working
-- **Collapsible UI** - Maintain single-open-section behavior
+1. "What would you like to work on next?"
+2. "For email notifications: What email service should I use? (SendGrid, AWS SES, SMTP?)"
+3. "For quote PDFs: What information should be included in the quote document?"
+4. "Should we add search/filter to admin submissions, or prioritize email notifications first?"
+5. "Would you like me to add unit tests for the rental period calculations?"
 
-## Questions to Ask User (if needed)
+## Template Messages
 
-1. What would you like to work on next?
-2. For stacking: Should it be automatic (snap) or require user confirmation?
-3. For collision detection: Should invalid placement be prevented or just warned?
-4. What visual feedback for valid vs invalid positions?
-5. Should there be a "snap to grid" option for ground-level containers?
+### Starting Message:
+```
+Hello! I'm ready to continue work on the GH Containers 3D configurator.
+
+I can see from the last session that you implemented:
+- Rental period management with date pickers
+- Enhanced admin submissions page with modals
+- Profile dropdown navigation
+- UI/UX improvements across the board
+
+What would you like to work on next? Some suggestions:
+1. Email notifications when admin changes status
+2. Quote PDF generation
+3. Search/filter in admin submissions table
+4. Rental date conflict detection
+5. Something else?
+```
+
+### After User Chooses Task:
+```
+Great! Let me read the relevant files and create a plan...
+
+[Read files]
+
+Here's my proposed approach:
+1. [Step 1]
+2. [Step 2]
+3. [Step 3]
+
+Files I'll need to modify:
+- [file 1]
+- [file 2]
+
+Does this approach look good to you?
+```
 
 ---
 
-**You are now ready to continue work on the GH Containers 3D configurator. Start by asking the user what they want to work on next, then read the relevant files and create a plan following the CLAUDE.md workflow.**
+**You are now fully briefed and ready to continue development. Start by asking the user what they'd like to work on next.**
+
+**Last Updated**: 2025-10-29  
+**Session Type**: Feature Development (Rental Periods & Admin)  
+**Status**: ✅ Complete - Ready for Next Feature  
+**Commit**: e583a9c
