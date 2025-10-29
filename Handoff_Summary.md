@@ -270,3 +270,182 @@ docker compose up -d
 **Session Duration**: ~1.5 hours  
 **Session Type**: Documentation and deployment checklist  
 **Status**: ✅ Complete - Ready for next feature
+
+---
+
+## Session: 2025-10-29 - Configuration Presets & Category Navigation
+
+### Session Goal
+Implement a comprehensive preset system, hierarchical item browser with categories, live pricing inventory panel, and polish UI hierarchy for better usability.
+
+### Key Accomplishments
+
+#### 1. Configuration Presets System
+- **ConfigurationPreset Model**: OneToOne relationship with Configuration
+- **Admin Promotion**: Custom Django admin action to promote user configs to public presets
+- **PresetSelector Component**: Collapsible UI with 2-column grid, thumbnails, and hover effects
+- **API Endpoints**: 
+  - `GET /api/presets/` - List all active presets
+  - `POST /api/presets/:id/apply/` - Apply preset and increment usage_count
+- **Seeded Data**: 4 sample presets (L-Shape, 2x2 Grid, Staircase, Single Row)
+- **State Integration**: loadPreset() and clearContainers() in Zustand store
+
+#### 2. Category-Based Item Selector
+- **ItemCategory Model**: Hierarchical organization for items
+- **PropItem Model**: Non-container items (stairs, decorations, furniture)
+- **Foreign Key**: Added category field to ContainerType
+- **CategoryItemSelector Component**: Two-level navigation (categories → items)
+- **API Endpoints**:
+  - `GET /api/categories/` - List categories with item counts
+  - `GET /api/categories/:id/items/` - Get containers and props for category
+  - `GET /api/props/` - List all prop items
+- **Seeded Data**: 4 categories (Containers, Stairs & Access, Decorations, Furniture) with 9 props
+- **Breadcrumb Navigation**: Shows current category with simple subheader
+
+#### 3. Live Pricing & Inventory System
+- **Real-time Pricing**: Total cost calculated from all containers
+- **Inventory Panel**: Bottom-left collapsible panel showing itemized breakdown
+- **Two-Way Selection**: 
+  - Click container in 3D → highlights in inventory + auto-scroll
+  - Click item in inventory → selects in 3D + camera pan
+- **Camera Pan**: OrbitControls.target.set() moves camera to selected item
+- **Auto-Scroll**: useRef with scrollIntoView for inventory list
+- **Delete Functionality**: Remove items from inventory list
+- **Price State**: Added price field to Container interface and addContainer function
+
+#### 4. UI/UX Enhancements
+- **Visual Hierarchy**: Main headers (text-base, white) vs subcategories (text-sm, gray-300)
+- **Collapsible Sections**: Presets and Items collapse each other (only one open)
+- **Reorganized Sidebar**: Color picker moved into Selected container box
+- **Environment Dropdown**: Changed from button list to compact dropdown
+- **Transform Controls**: Made arrows thicker (lineWidth: 4) for better clickability
+- **Button Positioning**: Rotate button left, Delete button right (absolute positioning)
+- **Compact Categories**: Format changed to "Category (4)" instead of full sentences
+- **Transparent Buttons**: Category buttons with no borders for cleaner look
+- **Item Tiles**: Match preset style with borders and hover effects
+
+### Code Changes
+
+#### Backend Changes
+
+**New Models** (backend/apps/configurations/models.py):
+```python
+class ConfigurationPreset(models.Model):
+    configuration = models.OneToOneField(Configuration, on_delete=models.CASCADE)
+    name = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    thumbnail_url = models.URLField(blank=True)
+    category = models.CharField(max_length=100, blank=True)
+    sort_order = models.IntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    usage_count = models.IntegerField(default=0)
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True)
+```
+
+**New Models** (backend/apps/containers/models.py):
+```python
+class ItemCategory(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    slug = models.SlugField(max_length=100, unique=True)
+    description = models.TextField(blank=True)
+    sort_order = models.IntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+class PropItem(models.Model):
+    name = models.CharField(max_length=100)
+    category = models.ForeignKey(ItemCategory, on_delete=models.PROTECT)
+    base_price = models.DecimalField(max_digits=10, decimal_places=2)
+    dimensions, model_url, thumbnail_url, is_active
+```
+
+**Admin Interface** (backend/apps/configurations/admin.py):
+- Custom action `promote_to_preset` for promoting user configurations
+
+**API Views**:
+- ConfigurationPresetViewSet with list and apply actions
+- ItemCategoryViewSet with custom items() action
+- PropItemViewSet for prop management
+- Removed @cache_page decorators (development phase)
+
+#### Frontend Changes
+
+**New Components**:
+- frontend/src/components/PresetSelector.tsx
+- frontend/src/components/CategoryItemSelector.tsx
+
+**Updated Components**:
+- frontend/src/components/Scene.tsx (camera pan on selection)
+- frontend/src/pages/Configurator.tsx (inventory panel, UI reorganization)
+- frontend/src/store/useConfiguratorStore.ts (price field, loadPreset, clearContainers)
+
+### Bugs Fixed
+
+1. **Paginated API Response**: Fixed `.map is not a function` by handling DRF pagination with `data.results || data`
+2. **API Cache Issues**: Removed @cache_page decorators causing stale data, restarted backend
+3. **UI Hierarchy Confusion**: Improved navigation with better visual hierarchy
+4. **Price Box Alignment**: Added fixed min-height and flex layout for item tiles
+
+### Current State
+
+#### Working Features
+- ✅ Configuration presets (4 seeded)
+- ✅ Category-based item browser (4 categories, 9 props)
+- ✅ Live pricing with inventory panel
+- ✅ Two-way selection (3D ↔ inventory)
+- ✅ Camera pan to selected items
+- ✅ Auto-scroll in inventory list
+- ✅ Collapsible UI sections
+- ✅ Admin preset promotion system
+
+#### Git Status
+- Working tree clean
+- Last commit: 5854291
+- Main branch
+
+### Key Decisions Made
+
+1. **Preset Architecture**: OneToOne relationship allows admins to promote user configs without duplication
+2. **Separate PropItem Model**: Dedicated model for non-container items with unified display
+3. **Two-Way Selection**: Bidirectional sync between 3D view and inventory with camera pan
+4. **Collapsible Section Logic**: Only one expandable section open at a time
+5. **Remove Cache Decorators**: Removed during development to prevent stale data
+
+### Next Steps
+
+#### Phase 3 Completion
+1. Vertical Stacking (Task 3.3) - container-on-container with snap
+2. Collision Detection (Task 3.4) - Box3 bounding boxes
+3. Interior Styles (Task 3.5) - wire up interior selector
+
+### Files Modified This Session
+
+#### Backend
+- backend/apps/configurations/models.py, admin.py, views.py, serializers.py
+- backend/apps/containers/models.py, admin.py, views.py, serializers.py
+- backend/seed_categories.py (NEW)
+- backend/seed_presets.py (NEW)
+
+#### Frontend
+- frontend/src/components/PresetSelector.tsx (NEW)
+- frontend/src/components/CategoryItemSelector.tsx (NEW)
+- frontend/src/components/Scene.tsx
+- frontend/src/pages/Configurator.tsx
+- frontend/src/store/useConfiguratorStore.ts
+
+#### Documentation
+- README.md, spec.md, CHANGELOG.md, TODO.md
+
+### Important Context for Next Session
+
+```bash
+# Start services
+docker compose up -d
+
+# Seed data
+docker compose exec backend python backend/seed_categories.py
+docker compose exec backend python backend/seed_presets.py
+```
+
+**Session Duration**: ~2 hours  
+**Session Type**: Feature development (presets, categories, pricing, UI polish)  
+**Status**: ✅ Complete - Ready for Phase 3 completion

@@ -6,6 +6,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularRedocView, SpectacularSwaggerView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 urlpatterns = [
     # Admin
@@ -13,6 +14,8 @@ urlpatterns = [
     
     # Authentication
     path('accounts/', include('django.contrib.auth.urls')),
+    path('api/auth/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
+    path('api/auth/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     
     # Core pages
     path('', include('apps.core.urls')),
@@ -23,6 +26,7 @@ urlpatterns = [
     path('api/redoc/', SpectacularRedocView.as_view(url_name='schema'), name='redoc'),
     
     # API endpoints
+    path('api/', include('apps.accounts.urls')),
     path('api/', include('apps.containers.urls')),
     path('api/', include('apps.configurations.urls')),
     path('api/', include('apps.quotes.urls')),

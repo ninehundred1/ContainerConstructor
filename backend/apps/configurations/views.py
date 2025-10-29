@@ -1,7 +1,7 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAuthenticated, AllowAny, IsAdminUser
 from django.utils import timezone
 from .models import Configuration, ConfigurationPreset
 from .serializers import ConfigurationSerializer, ConfigurationPresetSerializer
@@ -9,21 +9,18 @@ from .serializers import ConfigurationSerializer, ConfigurationPresetSerializer
 
 class ConfigurationViewSet(viewsets.ModelViewSet):
     serializer_class = ConfigurationSerializer
-    permission_classes = [IsAuthenticatedOrReadOnly]
+    permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
         queryset = Configuration.objects.select_related('user').all()
         
-        if self.request.user.is_authenticated:
-            if self.action == 'list':
-                queryset = queryset.filter(user=self.request.user)
-        else:
-            queryset = queryset.filter(is_public=True)
+        if self.request.user.is_staff:
+            return queryset.order_by('-updated_at')
         
-        return queryset.order_by('-created_at')
+        return queryset.filter(user=self.request.user).order_by('-updated_at')
     
     def perform_create(self, serializer):
-        serializer.save(user=self.request.user)
+        serializer.save(user=self.request.user, status='draft')
     
     def retrieve(self, request, *args, **kwargs):
         instance = self.get_object()
@@ -75,6 +72,52 @@ class ConfigurationViewSet(viewsets.ModelViewSet):
         
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+    
+    @action(detail=True, methods=['post'])
+    def submit(self, request, pk=None):
+        config = self.get_object()
+        
+        if config.user != request.user:
+            return Response(
+                {'detail': 'You do not have permission to submit this configuration.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        
+        config.is_submitted = True
+        config.status = 'submitted'
+        config.submitted_at = timezone.now()
+        config.save(update_fields=['is_submitted', 'status', 'submitted_at'])
+        
+        serializer = self.get_serializer(config)
+        return Response(serializer.data)
+    
+    @action(detail=True, methods=['patch'], permission_classes=[IsAdminUser])
+    def update_status(self, request, pk=None):
+        config = self.get_object()
+        new_status = request.data.get('status')
+        
+        valid_statuses = [choice[0] for choice in Configuration.STATUS_CHOICES]
+        if new_status not in valid_statuses:
+            return Response(
+                {'error': 'Invalid status', 'valid_statuses': valid_statuses},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        config.status = new_status
+        config.save(update_fields=['status'])
+        
+        serializer = self.get_serializer(config)
+        return Response(serializer.data)
+
+
+class SubmissionViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = ConfigurationSerializer
+    permission_classes = [IsAdminUser]
+    
+    def get_queryset(self):
+        return Configuration.objects.filter(
+            is_submitted=True
+        ).select_related('user').order_by('-submitted_at')
 
 
 class ConfigurationPresetViewSet(viewsets.ReadOnlyModelViewSet):

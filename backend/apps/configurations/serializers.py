@@ -7,15 +7,17 @@ User = get_user_model()
 
 class ConfigurationSerializer(serializers.ModelSerializer):
     user_username = serializers.CharField(source='user.username', read_only=True)
+    user_email = serializers.CharField(source='user.email', read_only=True)
     
     class Meta:
         model = Configuration
         fields = [
-            'id', 'user', 'user_username', 'name', 'description',
+            'id', 'user', 'user_username', 'user_email', 'name', 'description',
             'config_data', 'thumbnail_url', 'is_public', 'view_count',
-            'last_viewed_at', 'created_at', 'updated_at'
+            'last_viewed_at', 'status', 'is_submitted', 'submitted_at',
+            'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'user', 'view_count', 'last_viewed_at', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'user', 'view_count', 'last_viewed_at', 'submitted_at', 'created_at', 'updated_at']
     
     def validate_config_data(self, value):
         if not isinstance(value, dict):
@@ -35,12 +37,14 @@ class ConfigurationSerializer(serializers.ModelSerializer):
 
 class ConfigurationListSerializer(serializers.ModelSerializer):
     user_username = serializers.CharField(source='user.username', read_only=True)
+    user_email = serializers.CharField(source='user.email', read_only=True)
     
     class Meta:
         model = Configuration
         fields = [
-            'id', 'user_username', 'name', 'thumbnail_url',
-            'is_public', 'view_count', 'created_at', 'updated_at'
+            'id', 'user_username', 'user_email', 'name', 'thumbnail_url',
+            'is_public', 'view_count', 'status', 'is_submitted', 'submitted_at',
+            'created_at', 'updated_at'
         ]
         read_only_fields = fields
 

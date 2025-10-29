@@ -8,6 +8,16 @@ User = get_user_model()
 
 
 class Configuration(models.Model):
+    STATUS_CHOICES = [
+        ('draft', 'Draft'),
+        ('submitted', 'Submitted'),
+        ('reviewed', 'Reviewed'),
+        ('approved', 'Approved'),
+        ('feedback_required', 'Feedback Required'),
+        ('in_progress', 'In Progress'),
+        ('done', 'Done'),
+    ]
+    
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='configurations', null=True, blank=True)
     name = models.CharField(max_length=200, default="Untitled Configuration")
@@ -17,6 +27,9 @@ class Configuration(models.Model):
     is_public = models.BooleanField(default=False, help_text="Public configurations can be viewed by anyone")
     view_count = models.IntegerField(default=0, validators=[MinValueValidator(0)])
     last_viewed_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft')
+    is_submitted = models.BooleanField(default=False)
+    submitted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -26,6 +39,8 @@ class Configuration(models.Model):
             models.Index(fields=['user', '-updated_at']),
             models.Index(fields=['is_public', '-created_at']),
             models.Index(fields=['-view_count']),
+            models.Index(fields=['user', 'status']),
+            models.Index(fields=['is_submitted', '-submitted_at']),
         ]
     
     def __str__(self):
