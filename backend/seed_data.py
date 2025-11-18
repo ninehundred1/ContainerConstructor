@@ -56,6 +56,17 @@ def seed_container_types():
             'model_url': 'https://cdn.example.com/models/info-booth-container.glb',
             'thumbnail_url': 'https://cdn.example.com/thumbnails/info-booth-container.jpg',
         },
+        {
+            'name': 'Table & Chair',
+            'slug': 'table-chair',
+            'description': 'Old wooden table and chair set for outdoor seating areas.',
+            'base_price': Decimal('500.00'),
+            'dimensions_length': Decimal('2.00'),
+            'dimensions_width': Decimal('1.50'),
+            'dimensions_height': Decimal('1.00'),
+            'model_url': '/models/furniture/table-chair/Old_wooden_table_and_chair.gltf',
+            'thumbnail_url': 'https://cdn.example.com/thumbnails/table-chair.jpg',
+        },
     ]
     
     for data in containers:
@@ -267,19 +278,6 @@ def seed_environments():
     print("\nSeeding environments...")
     
     environments = [
-        {
-            'name': 'Urban Rooftop',
-            'slug': 'urban',
-            'description': 'Modern city rooftop setting with skyline views and urban atmosphere.',
-            'hdri_url': 'https://cdn.example.com/hdri/urban-rooftop.hdr',
-            'thumbnail_url': 'https://cdn.example.com/thumbnails/urban.jpg',
-            'lighting_config': {
-                'sun_position': {'x': 50, 'y': 75, 'z': 30},
-                'sun_intensity': 1.2,
-                'ambient_intensity': 0.4,
-            },
-            'ground_texture_url': 'https://cdn.example.com/textures/concrete.jpg',
-        },
         {
             'name': 'Park & Garden',
             'slug': 'park',

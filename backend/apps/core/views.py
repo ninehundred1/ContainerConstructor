@@ -75,7 +75,6 @@ def admin_submissions_view(request):
     return render(request, 'admin_submissions.html', {'submissions': submissions})
 
 
-@staff_member_required
 def admin_models_view(request):
     models = ContainerType.objects.all().order_by('name')
     return render(request, 'admin_models.html', {'models': models})

@@ -11,6 +11,7 @@ interface Container {
   stackedOnId: string | null
   isColliding?: boolean
   price?: number
+  modelUrl?: string
 }
 
 interface ConfiguratorStore {
@@ -24,7 +25,7 @@ interface ConfiguratorStore {
   configStatus: string
   isSaving: boolean
   
-  addContainer: (typeId: number, typeName: string, colorId: number, colorHex: string, price?: number) => void
+  addContainer: (typeId: number, typeName: string, colorId: number, colorHex: string, price?: number, modelUrl?: string) => void
   removeContainer: (id: string) => void
   updateContainerColor: (id: string, colorId: number, colorHex: string) => void
   updateContainerTransform: (id: string, position: [number, number, number], rotation: [number, number, number], stackedOnId?: string | null) => void
@@ -41,7 +42,7 @@ interface ConfiguratorStore {
 export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
   containers: [],
   selectedContainerId: null,
-  selectedEnvironment: 'city',
+  selectedEnvironment: 'forest',
   photoMode: false,
   transformMode: 'translate',
   currentConfigId: null,
@@ -49,7 +50,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
   configStatus: 'draft',
   isSaving: false,
   
-  addContainer: (typeId, typeName, colorId, colorHex, price) => set((state) => {
+  addContainer: (typeId, typeName, colorId, colorHex, price, modelUrl) => set((state) => {
     const newContainer: Container = {
       id: Math.random().toString(36).substring(7),
       typeId,
@@ -60,6 +61,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
       rotation: [0, 0, 0],
       stackedOnId: null,
       price,
+      modelUrl,
     }
     return { containers: [...state.containers, newContainer] }
   }),

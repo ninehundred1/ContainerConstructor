@@ -20,7 +20,6 @@ export default function Configurator() {
   const containers = useConfiguratorStore((state) => state.containers)
   const selectedContainerId = useConfiguratorStore((state) => state.selectedContainerId)
   const selectedEnvironment = useConfiguratorStore((state) => state.selectedEnvironment)
-  const photoMode = useConfiguratorStore((state) => state.photoMode)
   const transformMode = useConfiguratorStore((state) => state.transformMode)
   const currentConfigId = useConfiguratorStore((state) => state.currentConfigId)
   const currentConfigName = useConfiguratorStore((state) => state.currentConfigName)
@@ -30,7 +29,6 @@ export default function Configurator() {
   const updateContainerColor = useConfiguratorStore((state) => state.updateContainerColor)
   const selectContainer = useConfiguratorStore((state) => state.selectContainer)
   const setEnvironment = useConfiguratorStore((state) => state.setEnvironment)
-  const setPhotoMode = useConfiguratorStore((state) => state.setPhotoMode)
   const setTransformMode = useConfiguratorStore((state) => state.setTransformMode)
   const setConfigMetadata = useConfiguratorStore((state) => state.setConfigMetadata)
   const loadPreset = useConfiguratorStore((state) => state.loadPreset)
@@ -126,7 +124,7 @@ export default function Configurator() {
   const handleLoadConfig = (config: any) => {
     loadPreset(config.config_data)
     setConfigMetadata(config.id, config.name, config.status)
-    setEnvironment(config.config_data.environment || 'city')
+    setEnvironment(config.config_data.environment || 'forest')
   }
 
   const handleStartNew = () => {
@@ -142,7 +140,7 @@ export default function Configurator() {
           console.log('Loaded config:', config)
           loadPreset(config.config_data)
           setConfigMetadata(config.id, config.name, config.status)
-          setEnvironment(config.config_data.environment || 'city')
+          setEnvironment(config.config_data.environment || 'forest')
           setUserEmail(config.user_email || '')
           setHasShownLoadPrompt(true)
         })
@@ -203,7 +201,7 @@ export default function Configurator() {
             </div>
           </div>
           <p className="text-sm text-gray-400">
-            {photoMode ? 'Photo Mode Active' : 'Use mouse to orbit • Scroll to zoom'}
+            Use mouse to orbit • Scroll to zoom
           </p>
         </div>
         
@@ -239,17 +237,6 @@ export default function Configurator() {
             </div>
           </div>
         )}
-        
-        <button
-          onClick={() => setPhotoMode(!photoMode)}
-          className={`absolute top-4 right-4 px-4 py-2 rounded-lg shadow-xl transition-colors ${
-            photoMode
-              ? 'bg-blue-600 hover:bg-blue-700 text-white'
-              : 'bg-gray-900/90 hover:bg-gray-800 text-white backdrop-blur-sm'
-          }`}
-        >
-          {photoMode ? '📷 Exit Photo Mode' : '📷 Photo Mode'}
-        </button>
         
         {containers.length > 0 && (
           <div className="absolute bottom-4 left-4 bg-gray-900/90 backdrop-blur-sm text-white rounded-lg shadow-xl w-64">
@@ -385,13 +372,12 @@ export default function Configurator() {
             >
               {environments?.map((env) => {
                 const presetMap: Record<string, string> = {
-                  'Urban Rooftop': 'city',
                   'Park & Garden': 'sunset',
                   'Beachside': 'forest',
                   'Studio White': 'dawn',
                   'Night City': 'night',
                 }
-                const preset = presetMap[env.name] || 'city'
+                const preset = presetMap[env.name] || 'forest'
                 
                 return (
                   <option key={env.id} value={preset}>

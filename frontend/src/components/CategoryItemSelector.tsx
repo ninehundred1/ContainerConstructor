@@ -60,7 +60,7 @@ export default function CategoryItemSelector({ isExpanded, setIsExpanded }: { is
   }
 
   const handleAddItem = (item: Item) => {
-    addContainer(item.id, item.name, defaultColorId, defaultColorHex, parseFloat(item.base_price))
+    addContainer(item.id, item.name, defaultColorId, defaultColorHex, parseFloat(item.base_price), item.model_url)
   }
 
   return (

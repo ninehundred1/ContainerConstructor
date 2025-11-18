@@ -14,10 +14,13 @@ interface Container3DProps {
   isColliding?: boolean
   onClick: () => void
   onTransformChange: (position: [number, number, number], rotation: [number, number, number]) => void
+  modelUrl?: string
 }
 
-function Container3D({ id, position, rotation, color, isSelected, isColliding, onClick, onTransformChange }: Container3DProps) {
-  const { scene } = useGLTF('/models/container/container1/Cargo%20Container.gltf')
+function Container3D({ id, position, rotation, color, isSelected, isColliding, onClick, onTransformChange, modelUrl }: Container3DProps) {
+  const defaultModelUrl = '/models/container/container1/Cargo%20Container.gltf'
+  const finalModelUrl = modelUrl ? (modelUrl.startsWith('/') ? modelUrl : `/${modelUrl}`) : defaultModelUrl
+  const { scene } = useGLTF(finalModelUrl)
   const groupRef = useRef<THREE.Group>(null)
   
   const clonedScene = useMemo(() => {
@@ -81,6 +84,7 @@ function Container3D({ id, position, rotation, color, isSelected, isColliding, o
 }
 
 useGLTF.preload('/models/container/container1/Cargo%20Container.gltf')
+useGLTF.preload('/models/furniture/table-chair/Old_wooden_table_and_chair.gltf')
 
 interface LightingPreset {
   ambient: number
@@ -98,18 +102,6 @@ interface LightingPreset {
 }
 
 const lightingPresets: Record<string, LightingPreset> = {
-  city: {
-    ambient: 0.4,
-    sunIntensity: 1.2,
-    sunPosition: [10, 10, 5],
-    sunColor: '#ffffff',
-    backgroundColor: '#0a0a0a',
-    groundColor: '#2a2a2a',
-    groundTexture: 'asphalt',
-    hdriPath: '/textures/hdri/kloofendal_43d_clear_1k.hdr',
-    skyGradientTop: '#0a0a0a',
-    skyGradientBottom: '#1a1a1a',
-  },
   sunset: {
     ambient: 0.6,
     sunIntensity: 2.0,
@@ -134,7 +126,7 @@ const lightingPresets: Record<string, LightingPreset> = {
     backgroundColor: '#e0f2f7',
     groundColor: '#f5deb3',
     groundTexture: 'sand',
-    hdriPath: '/textures/hdri/kloofendal_43d_clear_1k.hdr',
+    hdriPath: '/textures/hdri/spiaggia_di_mondello_1k.hdr',
     skyGradientTop: '#87ceeb',
     skyGradientBottom: '#e0f2f7',
   },
@@ -148,7 +140,7 @@ const lightingPresets: Record<string, LightingPreset> = {
     backgroundColor: '#f5f5f0',
     groundColor: '#e8e8e8',
     groundTexture: 'flat',
-    hdriPath: '/textures/hdri/kloofendal_43d_clear_1k.hdr',
+    hdriPath: '',
     skyGradientTop: '#ffffff',
     skyGradientBottom: '#f0f0f0',
   },
@@ -161,7 +153,7 @@ const lightingPresets: Record<string, LightingPreset> = {
     fillPosition: [-15, 5, -5],
     backgroundColor: '#050810',
     groundColor: '#1a1a2e',
-    groundTexture: 'gravel',
+    groundTexture: 'asphalt',
     hdriPath: '/textures/hdri/zwinger_night_1k.hdr',
     skyGradientTop: '#0a0f1e',
     skyGradientBottom: '#1a1f2e',
@@ -233,8 +225,10 @@ function GroundPlane({ onClick, color, textureType }: { onClick: () => void; col
           map={colorMap}
           normalMap={normalMap}
           roughnessMap={roughnessMap}
+          roughness={0.9}
           aoMap={aoMap}
           aoMapIntensity={1}
+          metalness={0}
         />
       </mesh>
     </>
@@ -242,15 +236,33 @@ function GroundPlane({ onClick, color, textureType }: { onClick: () => void; col
 }
 
 function SkyGradient({ top, bottom }: { top: string; bottom: string }) {
-  return (
-    <mesh position={[0, 0, -50]}>
-      <planeGeometry args={[200, 100]} />
-      <meshBasicMaterial color={bottom} />
-    </mesh>
-  )
+  const { scene } = useThree()
+  
+  useEffect(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 512
+    canvas.height = 512
+    const context = canvas.getContext('2d')!
+    
+    const gradient = context.createLinearGradient(0, 0, 0, canvas.height)
+    gradient.addColorStop(0, top)
+    gradient.addColorStop(1, bottom)
+    
+    context.fillStyle = gradient
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    
+    const texture = new THREE.CanvasTexture(canvas)
+    scene.background = texture
+    
+    return () => {
+      texture.dispose()
+    }
+  }, [top, bottom, scene])
+  
+  return null
 }
 
-function ContainerWithTransform({ container, isSelected, onClick, onTransformChange, transformMode, orbitRef, allContainers }: any) {
+function ContainerWithTransform({ container, isSelected, onClick, onTransformChange, transformMode, orbitRef, allContainers, isDraggingRef }: any) {
   const groupRef = useRef<THREE.Group>(null)
   const setTransformMode = useConfiguratorStore((state) => state.setTransformMode)
   const removeContainer = useConfiguratorStore((state) => state.removeContainer)
@@ -274,6 +286,7 @@ function ContainerWithTransform({ container, isSelected, onClick, onTransformCha
           isColliding={container.isColliding}
           onClick={onClick}
           onTransformChange={onTransformChange}
+          modelUrl={container.modelUrl}
         />
       </group>
       
@@ -284,6 +297,8 @@ function ContainerWithTransform({ container, isSelected, onClick, onTransformCha
             mode={transformMode}
             size={1}
             lineWidth={4}
+            translationSnap={0.5}
+            rotationSnap={Math.PI / 8}
             onObjectChange={() => {
             if (groupRef.current) {
               const pos = groupRef.current.position
@@ -306,8 +321,14 @@ function ContainerWithTransform({ container, isSelected, onClick, onTransformCha
               onTransformChange(newPos, newRot, belowId, collision)
             }
           }}
-          onMouseDown={() => orbitRef.current && (orbitRef.current.enabled = false)}
-          onMouseUp={() => orbitRef.current && (orbitRef.current.enabled = true)}
+          onMouseDown={() => {
+            isDraggingRef.current = true
+            if (orbitRef.current) orbitRef.current.enabled = false
+          }}
+          onMouseUp={() => {
+            isDraggingRef.current = false
+            if (orbitRef.current) orbitRef.current.enabled = true
+          }}
           />
           
           <Html position={container.position} center>
@@ -348,40 +369,28 @@ export default function Scene() {
   const selectContainer = useConfiguratorStore((state) => state.selectContainer)
   const updateContainerTransform = useConfiguratorStore((state) => state.updateContainerTransform)
   const selectedEnvironment = useConfiguratorStore((state) => state.selectedEnvironment)
-  const photoMode = useConfiguratorStore((state) => state.photoMode)
   const transformMode = useConfiguratorStore((state) => state.transformMode)
   
   const orbitRef = useRef<any>()
+  const isDraggingRef = useRef(false)
   
-  useEffect(() => {
-    if (selectedContainerId && orbitRef.current) {
-      const selectedContainer = containers.find(c => c.id === selectedContainerId)
-      if (selectedContainer) {
-        const [x, y, z] = selectedContainer.position
-        orbitRef.current.target.set(x, y, z)
-        orbitRef.current.update()
-      }
-    }
-  }, [selectedContainerId, containers])
 
-  const lighting = lightingPresets[selectedEnvironment] || lightingPresets.city
+  const lighting = lightingPresets[selectedEnvironment] || lightingPresets.forest
 
   return (
     <div className="w-full h-full">
       <Canvas
         shadows
         camera={{ 
-          position: photoMode ? [12, 6, 12] : [10, 8, 10], 
-          fov: photoMode ? 45 : 50 
+          position: [10, 8, 10], 
+          fov: 50 
         }}
         gl={{ 
           antialias: true,
-          toneMapping: photoMode ? 4 : 1,
-          toneMappingExposure: photoMode ? 1.2 : 1,
+          toneMapping: 1,
+          toneMappingExposure: 1,
         }}
       >
-        <color attach="background" args={[lighting.skyGradientBottom]} />
-        
         <ambientLight intensity={lighting.ambient} />
         <directionalLight
           position={lighting.sunPosition}
@@ -404,9 +413,9 @@ export default function Scene() {
           />
         )}
         
-        <SkyGradient top={lighting.skyGradientTop} bottom={lighting.skyGradientBottom} />
         <Suspense fallback={null}>
-          <Environment files={lighting.hdriPath} background={false} />
+          {lighting.hdriPath && <Environment files={lighting.hdriPath} background={true} />}
+          {!lighting.hdriPath && <color attach="background" args={['#ffffff']} />}
           <GroundPlane onClick={() => selectContainer(null)} color={lighting.groundColor} textureType={lighting.groundTexture} />
         </Suspense>
         
@@ -414,7 +423,7 @@ export default function Scene() {
           <ContainerWithTransform
             key={container.id}
             container={container}
-            isSelected={container.id === selectedContainerId && !photoMode}
+            isSelected={container.id === selectedContainerId}
             onClick={() => selectContainer(container.id)}
             onTransformChange={(pos: any, rot: any, stackedOn: any, collision: any) => {
               updateContainerTransform(container.id, pos, rot, stackedOn)
@@ -435,11 +444,11 @@ export default function Scene() {
             transformMode={transformMode}
             orbitRef={orbitRef}
             allContainers={containers}
+            isDraggingRef={isDraggingRef}
           />
         ))}
         
-        {!photoMode && (
-          <OrbitControls
+        <OrbitControls
             ref={orbitRef}
             enableDamping
             dampingFactor={0.05}
@@ -448,7 +457,6 @@ export default function Scene() {
             maxPolarAngle={Math.PI / 2}
             target={[0, 0, 0]}
           />
-        )}
       </Canvas>
     </div>
   )
