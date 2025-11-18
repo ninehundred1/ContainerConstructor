@@ -19,6 +19,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.0] - 2025-11-18
+
+### Added
+- **AWS Lightsail Production Deployment**
+  - Deployed application to AWS Lightsail small_3_0 instance (2GB RAM, 2 CPUs)
+  - Public demo available at http://44.197.212.75:8000 (backend) and http://44.197.212.75:5173 (frontend)
+  - Automated deployment workflow documented in README.md
+  - Environment-specific configuration via .env file
+  - Production database seeding with sample data
+  - Admin user creation for production instance
+
+- **Static Files Serving Configuration**
+  - Fixed static file serving in DEBUG mode using staticfiles_urlpatterns
+  - Proper configuration for STATIC_ROOT and STATICFILES_DIRS
+  - Documentation for production static file serving with nginx/whitenoise
+
+- **Deployment Documentation**
+  - Added AWS Lightsail deployment section to README.md
+  - Created comprehensive deployment workflow in spec.md
+  - Documented minimum resource requirements (2GB RAM vs 1GB RAM failures)
+  - Environment variable configuration guide
+  - Build time and resource usage metrics
+
+### Fixed
+- Static files (images, CSS) now properly served in both DEBUG=True and DEBUG=False modes
+- Django URLs configuration using staticfiles_urlpatterns instead of incorrect STATIC_ROOT path
+- Container restart issues with environment variable loading
+- Out-of-memory failures on 1GB RAM instances during Docker builds
+
+### Changed
+- Updated spec.md to version 1.1 with deployment infrastructure section
+- Repository now public on GitLab for deployment access
+- Cleaned up README.md with corrected seed_data.py command
+- Project status changed to "Production Deployment Ready"
+
+### Infrastructure
+- Docker builds successfully complete on 2GB RAM instances
+- PostgreSQL 16 and Redis 7 running in containers
+- All services (frontend, backend, db, redis) orchestrated via docker-compose.yml
+- Ports 8000 and 5173 exposed for external access
+
+---
+
 ## [1.0.0-alpha.5] - 2025-10-29
 
 ### Added

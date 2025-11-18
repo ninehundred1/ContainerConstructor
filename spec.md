@@ -1,8 +1,8 @@
 # GH Containers - Technical Specification
 
-**Version:** 1.0  
-**Last Updated:** 2025-10-29  
-**Project Status:** Active Development - Phase 3 Complete
+**Version:** 1.1  
+**Last Updated:** 2025-11-18  
+**Project Status:** Active Development - Production Deployment Ready
 
 ---
 
@@ -1394,9 +1394,80 @@ CSP_CONNECT_SRC = ["'self'", "https://api.ghcontainers.com"]
 
 ---
 
-## 10. Known Limitations & Constraints
+## 10. Deployment & Infrastructure
 
-### 10.1 Technical Constraints
+### 10.1 Deployment Environments
+
+#### Development
+- Docker Compose for local development
+- Hot-reload enabled for both frontend and backend
+- DEBUG mode enabled for static file serving
+- Database: PostgreSQL 16 (dockerized)
+- Cache: Redis 7 (dockerized)
+
+#### Production (AWS Lightsail)
+- **Instance Type:** small_3_0 (2GB RAM, 2 CPUs) - $12/month
+- **OS:** Ubuntu 24.04 LTS
+- **Container Runtime:** Docker + Docker Compose v2
+- **Ports:** 8000 (backend), 5173 (frontend), 22 (SSH)
+- **Static Files:** Served via Django staticfiles in DEBUG mode
+- **Database:** PostgreSQL 16 (containerized)
+- **Cache:** Redis 7 (containerized)
+
+### 10.2 Static Files Configuration
+
+Django static files are configured with:
+- `STATIC_URL = '/static/'`
+- `STATIC_ROOT = BASE_DIR / 'staticfiles'` (collected files)
+- `STATICFILES_DIRS = [BASE_DIR / 'static']` (source files)
+- Static serving in DEBUG mode via `django.contrib.staticfiles.urls.staticfiles_urlpatterns()`
+
+**Important:** With `DEBUG=False`, static files require proper web server configuration (nginx/whitenoise). Current deployment uses `DEBUG=True` for demo purposes.
+
+### 10.3 Environment Variables
+
+Required environment variables for deployment:
+```bash
+DJANGO_SECRET_KEY          # Cryptographically secure random string
+DJANGO_DEBUG               # True for dev/demo, False for production
+DJANGO_ALLOWED_HOSTS       # Comma-separated hostnames/IPs
+DJANGO_SETTINGS_MODULE     # config.settings
+POSTGRES_DB                # Database name
+POSTGRES_USER              # Database user
+POSTGRES_PASSWORD          # Database password
+POSTGRES_HOST              # Database host (db for docker compose)
+VITE_API_BASE_URL          # Backend URL for frontend
+VITE_CDN_URL               # CDN URL for media files
+CORS_ALLOWED_ORIGINS       # Comma-separated frontend URLs
+```
+
+### 10.4 Deployment Workflow
+
+1. **Provision Instance:** AWS Lightsail Ubuntu 24.04 with minimum 2GB RAM
+2. **Install Docker:** `docker.io` and `docker-compose-v2` packages
+3. **Clone Repository:** Public GitLab repo (https://gitlab.com/stephmey/qbig.git)
+4. **Configure Environment:** Create `.env` file with production values
+5. **Build & Start:** `docker compose up -d` (builds images on first run)
+6. **Initialize Database:** `docker compose exec -T backend python seed_data.py`
+7. **Create Admin:** `docker compose exec backend python manage.py createsuperuser`
+
+### 10.5 Resource Requirements
+
+**Minimum Instance Requirements:**
+- 1GB RAM causes out-of-memory during Docker builds
+- 2GB RAM successfully builds and runs application
+- 2 CPU cores recommended for concurrent builds
+- 20GB storage minimum (Docker images + database)
+
+**Build Time:**
+- Backend image: ~2-3 minutes (Python dependencies)
+- Frontend image: ~3-5 minutes (npm install + Vite build)
+
+---
+
+## 11. Known Limitations & Constraints
+
+### 11.1 Technical Constraints
 
 1. **WebGL Compatibility:**
    - Requires WebGL 2.0 support
@@ -1421,7 +1492,7 @@ CSP_CONNECT_SRC = ["'self'", "https://api.ghcontainers.com"]
    - Fixed grid-based positioning (0.5m increments)
    - No rotation beyond 90° increments
 
-### 10.2 Business Constraints
+### 11.2 Business Constraints
 
 1. **Quote Process:**
    - Not a full e-commerce checkout (requires manual approval)
