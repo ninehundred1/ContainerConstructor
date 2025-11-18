@@ -1,7 +1,7 @@
-import { Canvas, useThree } from '@react-three/fiber'
-import { OrbitControls, Grid, useGLTF, TransformControls, Html } from '@react-three/drei'
+import { Canvas, useThree, useLoader } from '@react-three/fiber'
+import { OrbitControls, Grid, useGLTF, TransformControls, Html, Environment } from '@react-three/drei'
 import { useConfiguratorStore } from '../store/useConfiguratorStore'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, Suspense } from 'react'
 import * as THREE from 'three'
 import { findContainerBelow, canStack, snapToTop, hasCollision } from '../utils/stacking'
 
@@ -91,6 +91,8 @@ interface LightingPreset {
   fillPosition?: [number, number, number]
   backgroundColor: string
   groundColor: string
+  groundTexture: 'grass' | 'asphalt' | 'sand' | 'gravel' | 'flat'
+  hdriPath: string
   skyGradientTop: string
   skyGradientBottom: string
 }
@@ -103,6 +105,8 @@ const lightingPresets: Record<string, LightingPreset> = {
     sunColor: '#ffffff',
     backgroundColor: '#0a0a0a',
     groundColor: '#2a2a2a',
+    groundTexture: 'asphalt',
+    hdriPath: '/textures/hdri/kloofendal_43d_clear_1k.hdr',
     skyGradientTop: '#0a0a0a',
     skyGradientBottom: '#1a1a1a',
   },
@@ -115,6 +119,8 @@ const lightingPresets: Record<string, LightingPreset> = {
     fillPosition: [-10, 4, 5],
     backgroundColor: '#2d1810',
     groundColor: '#8b7355',
+    groundTexture: 'grass',
+    hdriPath: '/textures/hdri/plains_sunset_1k.hdr',
     skyGradientTop: '#ff6b35',
     skyGradientBottom: '#ffa563',
   },
@@ -127,6 +133,8 @@ const lightingPresets: Record<string, LightingPreset> = {
     fillPosition: [-8, 8, -3],
     backgroundColor: '#e0f2f7',
     groundColor: '#f5deb3',
+    groundTexture: 'sand',
+    hdriPath: '/textures/hdri/kloofendal_43d_clear_1k.hdr',
     skyGradientTop: '#87ceeb',
     skyGradientBottom: '#e0f2f7',
   },
@@ -139,6 +147,8 @@ const lightingPresets: Record<string, LightingPreset> = {
     fillPosition: [-15, 6, 10],
     backgroundColor: '#f5f5f0',
     groundColor: '#e8e8e8',
+    groundTexture: 'flat',
+    hdriPath: '/textures/hdri/kloofendal_43d_clear_1k.hdr',
     skyGradientTop: '#ffffff',
     skyGradientBottom: '#f0f0f0',
   },
@@ -151,12 +161,58 @@ const lightingPresets: Record<string, LightingPreset> = {
     fillPosition: [-15, 5, -5],
     backgroundColor: '#050810',
     groundColor: '#1a1a2e',
+    groundTexture: 'gravel',
+    hdriPath: '/textures/hdri/zwinger_night_1k.hdr',
     skyGradientTop: '#0a0f1e',
     skyGradientBottom: '#1a1f2e',
   },
 }
 
-function GroundPlane({ onClick, color }: { onClick: () => void; color: string }) {
+function GroundPlane({ onClick, color, textureType }: { onClick: () => void; color: string; textureType: string }) {
+  const textureNames: Record<string, string> = {
+    grass: 'Grass004',
+    asphalt: 'Asphalt023S',
+    sand: 'Ground093C',
+    gravel: 'Ground062S'
+  }
+  
+  if (textureType === 'flat') {
+    return (
+      <>
+        <Grid
+          args={[50, 50]}
+          cellSize={0.5}
+          cellThickness={0.5}
+          cellColor="#6b7280"
+          sectionSize={5}
+          sectionThickness={1}
+          sectionColor="#4b5563"
+          fadeDistance={30}
+          fadeStrength={1}
+          followCamera={false}
+        />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow onClick={onClick}>
+          <circleGeometry args={[50, 64]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+      </>
+    )
+  }
+  
+  const textureName = textureNames[textureType] || 'Asphalt023S'
+  
+  const colorMap = useLoader(THREE.TextureLoader, `/textures/ground/${textureType}/${textureName}_1K-JPG_Color.jpg`)
+  const normalMap = useLoader(THREE.TextureLoader, `/textures/ground/${textureType}/${textureName}_1K-JPG_NormalGL.jpg`)
+  const roughnessMap = useLoader(THREE.TextureLoader, `/textures/ground/${textureType}/${textureName}_1K-JPG_Roughness.jpg`)
+  const aoMap = useLoader(THREE.TextureLoader, `/textures/ground/${textureType}/${textureName}_1K-JPG_AmbientOcclusion.jpg`)
+  
+  useMemo(() => {
+    [colorMap, normalMap, roughnessMap, aoMap].forEach(texture => {
+      texture.wrapS = texture.wrapT = THREE.RepeatWrapping
+      texture.repeat.set(20, 20)
+    })
+  }, [colorMap, normalMap, roughnessMap, aoMap])
+  
   return (
     <>
       <Grid
@@ -172,8 +228,14 @@ function GroundPlane({ onClick, color }: { onClick: () => void; color: string })
         followCamera={false}
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow onClick={onClick}>
-        <planeGeometry args={[100, 100]} />
-        <meshStandardMaterial color={color} roughness={0.8} />
+        <circleGeometry args={[50, 64]} />
+        <meshStandardMaterial 
+          map={colorMap}
+          normalMap={normalMap}
+          roughnessMap={roughnessMap}
+          aoMap={aoMap}
+          aoMapIntensity={1}
+        />
       </mesh>
     </>
   )
@@ -326,8 +388,8 @@ export default function Scene() {
           intensity={lighting.sunIntensity}
           color={lighting.sunColor}
           castShadow
-          shadow-mapSize-width={2048}
-          shadow-mapSize-height={2048}
+          shadow-mapSize-width={4096}
+          shadow-mapSize-height={4096}
           shadow-camera-far={50}
           shadow-camera-left={-20}
           shadow-camera-right={20}
@@ -343,7 +405,10 @@ export default function Scene() {
         )}
         
         <SkyGradient top={lighting.skyGradientTop} bottom={lighting.skyGradientBottom} />
-        <GroundPlane onClick={() => selectContainer(null)} color={lighting.groundColor} />
+        <Suspense fallback={null}>
+          <Environment files={lighting.hdriPath} background={false} />
+          <GroundPlane onClick={() => selectContainer(null)} color={lighting.groundColor} textureType={lighting.groundTexture} />
+        </Suspense>
         
         {containers.map((container) => (
           <ContainerWithTransform

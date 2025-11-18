@@ -56,7 +56,7 @@ export const useConfiguratorStore = create<ConfiguratorStore>((set) => ({
       typeName,
       colorId,
       colorHex,
-      position: [state.containers.length * 7, 1.3, 0],
+      position: [state.containers.length * 7, 0, 0],
       rotation: [0, 0, 0],
       stackedOnId: null,
       price,
