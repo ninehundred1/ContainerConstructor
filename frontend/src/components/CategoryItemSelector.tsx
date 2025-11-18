@@ -32,7 +32,8 @@ export default function CategoryItemSelector({ isExpanded, setIsExpanded }: { is
   const [defaultColorHex] = useState('#0284c7')
 
   useEffect(() => {
-    fetch('http://localhost:8000/api/categories/')
+    const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+    fetch(`${API_URL}/api/categories/`)
       .then(res => res.json())
       .then(data => {
         setCategories(data.results || data)
@@ -49,7 +50,8 @@ export default function CategoryItemSelector({ isExpanded, setIsExpanded }: { is
     setItemsLoading(true)
     
     try {
-      const res = await fetch(`http://localhost:8000/api/categories/${category.id}/items/`)
+      const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+      const res = await fetch(`${API_URL}/api/categories/${category.id}/items/`)
       const data = await res.json()
       setItems(data)
       setItemsLoading(false)

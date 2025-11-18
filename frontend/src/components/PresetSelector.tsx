@@ -20,7 +20,8 @@ export default function PresetSelector({ isExpanded, setIsExpanded }: { isExpand
   const clearContainers = useConfiguratorStore((state) => state.clearContainers)
 
   useEffect(() => {
-    fetch('http://localhost:8000/api/presets/')
+    const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+    fetch(`${API_URL}/api/presets/`)
       .then(res => res.json())
       .then(data => {
         setPresets(data.results || data)
@@ -34,7 +35,8 @@ export default function PresetSelector({ isExpanded, setIsExpanded }: { isExpand
 
   const handleApplyPreset = async (preset: Preset) => {
     try {
-      await fetch(`http://localhost:8000/api/presets/${preset.id}/apply/`, {
+      const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'
+      await fetch(`${API_URL}/api/presets/${preset.id}/apply/`, {
         method: 'POST',
       })
       
