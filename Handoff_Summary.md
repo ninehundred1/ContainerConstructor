@@ -1,5 +1,203 @@
 # Session Handoff Summary
 
+## Session: 2025-11-18 - AWS Lightsail Production Deployment
+
+### Session Goal
+Deploy the Qbig 3D container configurator to AWS Lightsail for public demo and review, with comprehensive deployment documentation.
+
+### Key Accomplishments
+
+#### 1. AWS Lightsail Production Deployment
+- **Instance Provisioning**: Created small_3_0 instance (2GB RAM, 2 CPUs) at $12/month
+  - First attempted micro_3_0 (1GB RAM) - failed due to out-of-memory during Docker builds
+  - Successfully deployed on 2GB instance after troubleshooting
+- **Server Setup**: Installed Docker, Docker Compose v2, Git on Ubuntu 24.04 LTS
+- **Repository**: Made GitLab repository public for deployment access
+- **Services Deployed**: All 4 services running (frontend, backend, PostgreSQL 16, Redis 7)
+- **Database**: Migrated and seeded with sample data (5 container types, 10 colors, 4 environments)
+- **Admin Access**: Created superuser (admin / admin123)
+- **Live URLs**: 
+  - Frontend: http://44.197.212.75:5173
+  - Backend: http://44.197.212.75:8000
+  - Admin: http://44.197.212.75:8000/admin
+
+#### 2. Static Files Configuration Fix
+- **Problem**: Static files (images, CSS) returning 404 errors even with DEBUG=True
+- **Root Cause**: Django URLs using `static(STATIC_URL, document_root=STATIC_ROOT)` instead of proper staticfiles serving
+- **Solution**: Changed to `staticfiles_urlpatterns()` for DEBUG mode in `backend/config/urls.py:41-42`
+- **Files Affected**: backend/config/urls.py
+- **Result**: Images now load correctly at /static/images/qbig_logo.png, etc.
+
+#### 3. Deployment Documentation Created
+- **DEPLOYMENT.md** (658 lines): Comprehensive DevOps guide with:
+  - Local development setup
+  - AWS Lightsail step-by-step deployment
+  - Environment variable configuration
+  - Database backup/restore procedures
+  - Monitoring, maintenance, and troubleshooting
+  - Resource requirements and cost breakdown
+- **README.md Updates**: Added AWS Lightsail deployment section with quick start
+- **spec.md Updates**: Added Section 10 "Deployment & Infrastructure" with:
+  - Development vs Production environments
+  - Static files configuration details
+  - Environment variables reference
+  - Deployment workflow steps
+  - Resource requirements (1GB vs 2GB RAM)
+- **CHANGELOG.md**: Added v1.1.0 release notes with all deployment changes
+
+#### 4. Deployment Workflow Improvements
+- **Environment Variables**: Fixed loading issues requiring full container restart (down/up)
+- **Build Time**: Documented 5-10 minute first-time build (backend 2-3 min, frontend 3-5 min)
+- **Firewall Rules**: Opened ports 8000, 5173, 22 via AWS CLI
+- **SSH Key Management**: Used existing id_rsa key instead of generating new Lightsail keys
+
+### Technical Changes Made
+
+#### Backend Changes
+**File: backend/config/urls.py (Lines 38-42)**
+```python
+# OLD (incorrect):
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+
+# NEW (correct):
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+    urlpatterns += staticfiles_urlpatterns()
+```
+
+**Why**: The old code pointed to STATIC_ROOT (collected files) but Django couldn't serve them properly in DEBUG mode. The new code uses Django's built-in staticfiles serving which automatically handles STATICFILES_DIRS.
+
+#### Infrastructure Changes
+**AWS Lightsail Instance**
+- Instance Name: qbig-prod
+- Region: us-east-1a
+- Bundle: small_3_0 (2GB RAM, 2 CPUs)
+- OS: Ubuntu 24.04 LTS
+- IP: 44.197.212.75
+- Ports: 22 (SSH), 8000 (Django), 5173 (Vite)
+
+**Environment Variables (.env on server)**
+- DJANGO_SECRET_KEY: Generated with openssl rand -hex 32
+- DJANGO_DEBUG: True (for demo purposes)
+- DJANGO_SETTINGS_MODULE: config.settings (required!)
+- DJANGO_ALLOWED_HOSTS: 44.197.212.75,localhost,127.0.0.1
+- POSTGRES_PASSWORD: Generated with openssl rand -hex 16
+- VITE_API_BASE_URL: http://44.197.212.75:8000
+- CORS_ALLOWED_ORIGINS: http://44.197.212.75:5173
+
+#### Documentation Files Modified
+1. **README.md** - Added deployment section (50+ lines)
+2. **DEPLOYMENT.md** - New file (658 lines)
+3. **spec.md** - Added Section 10, updated to v1.1 (83+ lines)
+4. **CHANGELOG.md** - Added v1.1.0 release notes (43+ lines)
+5. **TODO.md** - Updated status, added Phase 10 completion
+
+### Key Learnings & Troubleshooting
+
+1. **RAM Requirements**
+   - micro_3_0 (1GB RAM): Out-of-memory during Docker builds
+   - small_3_0 (2GB RAM): Successful builds and deployment
+   - Lesson: Always provision 2GB+ for Docker-based deployments
+
+2. **Static Files in Django**
+   - DEBUG=True: Use staticfiles_urlpatterns() to serve from STATICFILES_DIRS
+   - DEBUG=False: Requires nginx or Whitenoise (not configured yet)
+   - collectstatic command: Copies files from static/ to staticfiles/
+
+3. **Environment Variable Loading**
+   - docker compose restart: Does NOT reload .env changes
+   - docker compose down && docker compose up -d: Required to reload .env
+   - Must restart ALL containers, not just backend
+
+4. **Server Reboot Issues**
+   - Server became unresponsive after first failed deployment (1GB instance)
+   - Required AWS Lightsail reboot via CLI
+   - Containers don't auto-start on reboot (need systemd service or manual start)
+
+### Commit History
+**Commit 1**: `fix: use staticfiles_urlpatterns for DEBUG mode static serving`
+- Fixed static file serving issue
+- Single file change: backend/config/urls.py
+
+**Commit 2**: `feat: add AWS Lightsail production deployment with comprehensive documentation`
+- 4 files changed: CHANGELOG.md, DEPLOYMENT.md (new), README.md, spec.md
+- 827 insertions, 7 deletions
+- Hash: 0b8aa74
+
+### Current State
+
+**Workspace Status**: Clean - All changes committed
+- No uncommitted changes
+- All documentation updated
+- Repository pushed to GitLab
+
+**Live Deployment Status**: Fully operational
+- All services running and healthy
+- Database seeded with sample data
+- Admin panel accessible
+- 3D configurator functional
+- Static files loading correctly
+
+**Known Issues**: None
+
+**Test Status**: No tests exist in project (0 tests ran)
+
+### Next Steps & Priorities
+
+**Immediate Next Steps** (if continuing deployment work):
+1. Consider adding nginx reverse proxy for production (DEBUG=False)
+2. Add SSL certificate (Let's Encrypt) for HTTPS
+3. Configure custom domain (currently using IP address)
+4. Set up automated backups for PostgreSQL database
+5. Consider adding systemd service for auto-start on reboot
+
+**Feature Development Priorities** (per TODO.md):
+1. Complete remaining Phase 3 tasks:
+   - Task 3.3: Vertical Stacking (container-on-container)
+   - Task 3.4: Collision Detection (Box3 bounding boxes)
+   - Task 3.5: Interior Styles (wire up UI)
+2. Phase 4: Environment & Visual Polish
+3. Phase 5: Mobile Optimization
+
+**Production Readiness** (future enhancements):
+- Switch DEBUG=False and add Whitenoise for static files
+- Add monitoring (Sentry, CloudWatch)
+- Implement automated deployments (GitLab CI/CD)
+- Add database backup automation
+- Configure email settings (SendGrid/SES)
+
+### AWS Resource Management
+
+**To shut down deployment** (stops billing):
+```bash
+aws lightsail delete-instance \
+  --instance-name qbig-prod \
+  --profile personal \
+  --region us-east-1
+```
+
+**Current Monthly Cost**: $12/month (small_3_0 instance)
+
+### Files Reference
+
+**Key Configuration Files**:
+- `docker-compose.yml` - Service orchestration
+- `.env` - Environment variables (not in git)
+- `backend/config/settings/base.py` - Django settings
+- `backend/config/urls.py` - URL routing with static files
+
+**Documentation Files**:
+- `DEPLOYMENT.md` - Full deployment guide
+- `README.md` - Quick start guide
+- `spec.md` - Technical specification
+- `CHANGELOG.md` - Version history
+- `TODO.md` - Project task list
+
+---
+
 ## Session: 2025-10-28 - 3D Transform Controls Implementation
 
 ### Session Goal

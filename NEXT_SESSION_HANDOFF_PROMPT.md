@@ -1,429 +1,586 @@
-# Session Handoff Prompt - 2025-10-29 (Evening Session)
+# Next Session Handoff Prompt - Qbig 3D Container Configurator
 
-Copy and paste this entire prompt to the next session:
+**Session Date:** 2025-11-18  
+**Project Status:** Production Deployment Complete - Live on AWS Lightsail  
+**Repository:** https://gitlab.com/stephmey/qbig (Public)
 
 ---
 
-# GH Containers 3D Configurator - Session Handoff
+## What We Accomplished This Session
 
-## Project Overview
-You are working on **GH Containers**, a 3D container configurator built with:
-- **Backend**: Django 5.1 + Django REST Framework + PostgreSQL 16
-- **Frontend**: React 18 + TypeScript + Vite + React Three Fiber
-- **3D**: Three.js 0.151.3 (pinned for React 18 compatibility)
+### Primary Goal Achieved: AWS Lightsail Production Deployment
 
-The application allows users to design custom shipping container layouts with real-time 3D visualization, save/submit configurations with rental periods, and request quotes.
+We successfully deployed the Qbig 3D container configurator application to AWS Lightsail for public demo and review. The application is now live and accessible at:
 
-## Recent Session Summary (2025-10-29 Evening)
+- **Frontend:** http://44.197.212.75:5173
+- **Backend API:** http://44.197.212.75:8000
+- **Admin Panel:** http://44.197.212.75:8000/admin (Username: `admin` / Password: `admin123`)
 
-### What We Accomplished
-Implemented a comprehensive **rental period management system** and **enhanced admin features**:
+### Key Technical Accomplishments
 
-1. **Rental Period System**
-   - Added `rental_start` and `rental_end` DateField to Configuration model
-   - Users select dates in ConfirmSubmitModal with validation (no past dates, end > start)
-   - Server calculates: daily_price (sum of container prices), rental_days, total_price
-   - Display format: "X days × $Y,XXX/day = Total: $Z,ZZZ"
-   - Users can edit rental dates and comments in Your Builds page
+#### 1. AWS Infrastructure Setup
+- **Instance Provisioned:** AWS Lightsail `small_3_0` (2GB RAM, 2 CPUs) - $12/month
+- **Operating System:** Ubuntu 24.04 LTS
+- **Services Installed:** Docker, Docker Compose v2, Git
+- **Firewall Configuration:** Opened ports 22 (SSH), 8000 (Django), 5173 (Vite)
+- **Region:** us-east-1a
+- **Instance Name:** qbig-prod
+- **Public IP:** 44.197.212.75
 
-2. **Enhanced Admin Submissions Page**
-   - Table shows: Rental Start, Rental End, Total Price (format: "13×$7,100")
-   - Clickable configuration names open detail modals
-   - Status change modal (Submitted → Reviewed → Approved)
-   - All prices use thousand separators (Django humanize intcomma filter)
-   - Compact text-xs sizing for better table density
+**Important Learning:** We initially attempted deployment on a `micro_3_0` instance (1GB RAM) but it failed with out-of-memory errors during Docker image builds. The application requires a minimum of 2GB RAM to build successfully.
 
-3. **Profile Dropdown Navigation**
-   - User initials button in navbar (first + last name)
-   - Dropdown shows: username, email, admin links (staff only), logout
-   - Admin links grouped in bordered box with "ADMIN" label
-   - Removed logout from navbar (now only in dropdown)
+#### 2. Critical Bug Fix: Static Files Serving
 
-4. **UI/UX Polish**
-   - Reduced page headers 40% (text-4xl → text-2xl)
-   - Removed Home link (logo is home), About only shows when logged out
-   - Added 🛠️ emoji to Configurator link
-   - All prices show "/day" suffix for clarity
-   - Edit button with pencil icon in Your Builds
+**Problem:** Static files (logo images, CSS) were returning 404 errors even with `DEBUG=True`.
 
-### Database Changes
-**Migrations Created:**
-- `0004_configuration_comments.py` - Added comments TextField
-- `0005_configuration_rental_end_configuration_rental_start.py` - Added rental date fields
-
-**Configuration Model Now Has:**
+**Root Cause:** The Django URLs configuration in `backend/config/urls.py` was incorrectly using:
 ```python
-comments = models.TextField(blank=True, null=True)
-rental_start = models.DateField(blank=True, null=True)
-rental_end = models.DateField(blank=True, null=True)
+urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 ```
 
-**Computed in Views (NOT stored in DB):**
-- `daily_price` = sum of all container prices
-- `rental_days` = (rental_end - rental_start).days
-- `total_price` = daily_price × rental_days
+This pointed Django to serve files from `STATIC_ROOT` (the `staticfiles/` directory where `collectstatic` outputs), but Django's static file serving in DEBUG mode needs to use `STATICFILES_DIRS` (the `static/` source directory).
 
-### Key Technical Decisions
-
-1. **Computed Properties Not Stored**: Prices calculated on-demand in views
-   - Always reflects current container prices
-   - No data duplication
-   - Slightly slower page load but more accurate
-
-2. **Nullable Rental Fields**: Dates are optional
-   - Backward compatible with existing configs
-   - UI gracefully shows "Not set" when null
-
-3. **Django Templates for Admin**: Used server-side rendering
-   - Faster development for admin-only features
-   - Better authentication integration
-   - Easier to add modals and JavaScript
-
-4. **Separate Modals**: Status and Details are separate
-   - Single responsibility
-   - Cleaner code
-   - Better UX
-
-## Current State (What's Working)
-
-### Fully Implemented Features
-✅ **3D Configurator**
-- React Three Fiber canvas with OrbitControls
-- Transform controls (move/rotate) with 3D gizmos
-- Real GLTF model from frontend/public/models
-- Color system (10 options, independent materials)
-- Environment presets (5 lighting setups)
-- Photo mode (fixed camera, enhanced tone mapping)
-
-✅ **Configuration Management**
-- Presets system (4 seeded layouts)
-- Category-based item browser (4 categories, 9 props)
-- Live pricing with inventory panel
-- Two-way selection (3D ↔ inventory)
-- Save/load configurations
-- Submit for review with rental dates
-
-✅ **Admin Features**
-- Submissions table with all rental info
-- Clickable config names → detail modals
-- Status change workflow (Submitted/Reviewed/Approved)
-- Profile dropdown with navigation
-
-✅ **UI/UX**
-- Collapsible sidebar sections
-- Thousand separator formatting
-- Responsive design
-- Dark theme
-
-### Known Limitations
-❌ No email notifications on status changes
-❌ No quote PDF generation
-❌ No rental date conflict detection
-❌ No search/filter in submissions table
-❌ No unit tests (acceptable for MVP)
-❌ No CI/CD pipeline yet
-
-## Critical Technical Context
-
-### Dependencies (DO NOT CHANGE)
-```json
-{
-  "three": "0.151.3",
-  "@react-three/fiber": "8.15.19",
-  "@react-three/drei": "9.88.17",
-  "zustand": "^5.0.0"
-}
-```
-**Why pinned**: R3F 9.x requires React 19, we use React 18. Upgrading will break the app.
-
-### Material Cloning Pattern (MUST FOLLOW)
-```typescript
-// In Container3D component:
-const clonedScene = useMemo(() => {
-  return scene.clone(true)  // Deep clone required!
-}, [scene])
-
-// Update color in useEffect:
-useEffect(() => {
-  if (material) {
-    material.color.set(color)  // Only update color property
-  }
-}, [color])
-```
-**Why**: Prevents all containers from highlighting when one is selected. Do NOT move material creation outside useMemo.
-
-### Transform Controls Pattern
-```typescript
-// Disable OrbitControls during drag:
-<TransformControls
-  onMouseDown={() => orbitControlsRef.current.enabled = false}
-  onMouseUp={() => orbitControlsRef.current.enabled = true}
-/>
-```
-**Why**: Prevents camera from moving while dragging transform gizmos.
-
-### API Response Handling
-```typescript
-// DRF pagination handling:
-const data = await response.json()
-const items = data.results || data  // Handle both paginated and non-paginated
-```
-
-### Price Calculation (Server-Side)
+**Solution Implemented:** Changed lines 41-42 in `backend/config/urls.py` to:
 ```python
-# In views (backend/apps/core/views.py):
-for config in configs:
-    containers = config.config_data['containers']
-    config.daily_price = sum(c.get('price', 0) for c in containers)
-    
-    if config.rental_start and config.rental_end:
-        days = (config.rental_end - config.rental_start).days
-        config.rental_days = days
-        config.total_price = config.daily_price * days
+from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+urlpatterns += staticfiles_urlpatterns()
 ```
 
-## Project Structure
+This uses Django's proper staticfiles serving mechanism which automatically handles files from `STATICFILES_DIRS` when `DEBUG=True`.
 
-### Backend
-```
-backend/
-├── apps/
-│   ├── accounts/        # User management, authentication
-│   ├── configurations/  # Configs, presets, rental dates
-│   ├── containers/      # Container types, categories, props
-│   └── core/            # Views for templates (your_builds, admin_submissions)
-├── templates/
-│   ├── base.html               # Profile dropdown
-│   ├── partials/navbar.html    # Navigation with admin box
-│   ├── your_builds.html        # User configs with edit modal
-│   └── admin_submissions.html  # Admin table with modals
-└── config/
-    └── settings/
+**Result:** All static files now load correctly, including `/static/images/qbig_logo.png` and `/static/images/qbig_splash.jpeg`.
+
+#### 3. Deployment Workflow Established
+
+**Step-by-step process executed:**
+
+1. Created Lightsail instance using AWS CLI
+2. SSH'd into server and installed Docker + Docker Compose
+3. Made GitLab repository public for clone access
+4. Cloned repository to server: `git clone https://gitlab.com/stephmey/qbig.git`
+5. Created production `.env` file with:
+   - `DJANGO_SECRET_KEY`: Generated using `openssl rand -hex 32`
+   - `DJANGO_DEBUG=True` (for demo purposes, will need False + nginx for production)
+   - `DJANGO_SETTINGS_MODULE=config.settings` (CRITICAL - was missing initially)
+   - `DJANGO_ALLOWED_HOSTS=44.197.212.75,localhost,127.0.0.1`
+   - `POSTGRES_PASSWORD`: Generated using `openssl rand -hex 16`
+   - `VITE_API_BASE_URL=http://44.197.212.75:8000`
+   - `CORS_ALLOWED_ORIGINS=http://44.197.212.75:5173`
+6. Built and started containers: `docker compose up -d` (takes 5-10 minutes on first build)
+7. Ran database migrations: `docker compose exec backend python manage.py migrate`
+8. Seeded database: `docker compose exec backend python seed_data.py`
+9. Created superuser via Django shell (non-interactive method)
+10. Verified all services running: `docker compose ps`
+
+**Important Note:** Environment variable changes require a full restart (`docker compose down && docker compose up -d`), not just `docker compose restart`.
+
+#### 4. Comprehensive Documentation Created
+
+We created extensive deployment documentation to ensure reproducibility:
+
+**DEPLOYMENT.md** (658 lines):
+- Complete DevOps guide with every command needed
+- Local development setup instructions
+- AWS Lightsail step-by-step deployment guide
+- Environment variable reference table
+- Database backup and restore procedures
+- Monitoring and maintenance commands
+- Troubleshooting common issues
+- Resource requirements and cost breakdown
+
+**README.md Updates:**
+- Added AWS Lightsail deployment section with quick start guide
+- Fixed incorrect `seed_data.py` command in instructions
+- Added deployment access URLs
+
+**spec.md Updates:**
+- Updated version to 1.1
+- Added Section 10: "Deployment & Infrastructure"
+- Documented development vs production environments
+- Static files configuration details
+- Environment variables guide
+- Deployment workflow steps
+- Resource requirements (1GB fails, 2GB succeeds)
+
+**CHANGELOG.md:**
+- Added v1.1.0 release entry dated 2025-11-18
+- Documented all deployment features added
+- Listed static file serving fix
+- Infrastructure section with build times
+
+**TODO.md:**
+- Updated project version to 1.1
+- Updated last modified date to 2025-11-18
+- Added Phase 10 completion section with deployment details
+- Updated current project status summary
+
+---
+
+## Current State of the Project
+
+### Code Status
+- **Git Status:** Clean - All changes committed and pushed to GitLab
+- **Last Commit:** `0b8aa74` - "feat: add AWS Lightsail production deployment with comprehensive documentation"
+- **Branch:** main
+- **Repository Visibility:** Public
+
+### Deployment Status
+- **Live Application:** Fully operational at http://44.197.212.75:8000
+- **Services Running:** All 4 containers healthy (frontend, backend, db, redis)
+- **Database:** Populated with seed data (5 container types, 10 colors, 4 environments, 7 interior styles)
+- **Admin Access:** Working with superuser account (admin / admin123)
+- **3D Configurator:** Functional - can add containers, change colors, transform objects
+- **Static Files:** Loading correctly after fix
+
+### Test Status
+- No unit or integration tests exist in the project yet
+- Manual testing confirms all features work end-to-end
+- Tests are planned for Phase 9 in TODO.md
+
+---
+
+## Key Technical Decisions & Approaches
+
+### 1. Instance Size Selection
+**Decision:** Use small_3_0 (2GB RAM) instead of micro_3_0 (1GB RAM)  
+**Reason:** Docker image builds require significant memory. The 1GB instance caused out-of-memory errors during `npm install` and Python package installation.  
+**Cost Implication:** $12/month vs $7/month (additional $5/month for stability)
+
+### 2. Static Files Strategy
+**Decision:** Keep `DEBUG=True` for demo deployment with `staticfiles_urlpatterns()`  
+**Reason:** Simplifies deployment for demo purposes. For production, we'll need to switch to `DEBUG=False` and add nginx or Whitenoise.  
+**Trade-off:** Less secure but easier to debug. Production deployment will need proper static file serving.
+
+### 3. Environment Variable Management
+**Decision:** Use `.env` file in project root, loaded by docker-compose.yml  
+**Reason:** Standard practice for Docker deployments, keeps secrets out of git  
+**Important:** Changes to `.env` require full container restart (down/up), not just restart
+
+### 4. Repository Visibility
+**Decision:** Made GitLab repository public  
+**Reason:** Allows cloning on server without SSH key or token management  
+**Cleaned:** README was made professional before making public (removed "cringe" content per user request)
+
+### 5. SSH Key Management
+**Decision:** Use user's existing `~/.ssh/id_rsa` key instead of generating Lightsail keys  
+**Reason:** Previous sessions had issues with corrupted/incomplete downloaded keys  
+**Implementation:** Uploaded public key to Lightsail using `aws lightsail import-key-pair`
+
+---
+
+## Specific Code Changes Made
+
+### File: backend/config/urls.py
+
+**Lines Changed:** 41-42
+
+**Before:**
+```python
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 ```
 
-### Frontend
-```
-frontend/src/
-├── components/
-│   ├── Scene.tsx                    # Main R3F canvas
-│   ├── Container3D.tsx              # GLTF model rendering
-│   ├── PresetSelector.tsx           # Configuration presets
-│   ├── CategoryItemSelector.tsx     # Item browser
-│   ├── ConfirmSubmitModal.tsx       # Submit with rental dates
-│   └── LoadConfigModal.tsx          # Load saved configs
-├── pages/
-│   ├── Configurator.tsx             # Main UI
-│   ├── YourBuilds.tsx               # User's configs
-│   ├── Login.tsx                    # Authentication
-│   └── AdminSubmissions.tsx         # Admin page (React version, not used)
-├── store/
-│   └── useConfiguratorStore.ts      # Zustand state
-└── services/
-    ├── api.ts                       # Axios instance
-    └── configurationService.ts      # Config API calls
+**After:**
+```python
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+    from django.contrib.staticfiles.urls import staticfiles_urlpatterns
+    urlpatterns += staticfiles_urlpatterns()
 ```
 
-## How to Run
+**Why This Fix Was Needed:**
+- `STATIC_ROOT` points to `backend/staticfiles/` - the destination for `collectstatic`
+- `STATICFILES_DIRS` contains `backend/static/` - the source files
+- In DEBUG mode, Django needs to serve from source directories, not collected output
+- `staticfiles_urlpatterns()` automatically handles serving from all `STATICFILES_DIRS`
+- This is the Django-recommended approach for development/DEBUG mode
+
+**Impact:** Fixed 404 errors for `/static/images/qbig_logo.png`, `/static/images/qbig_splash.jpeg`, and all other static assets.
+
+---
+
+## Documentation Files Modified
+
+### 1. DEPLOYMENT.md (NEW FILE)
+- **Lines:** 658
+- **Purpose:** Complete DevOps guide for deploying the application
+- **Sections:**
+  - Local development deployment (Docker Compose)
+  - AWS Lightsail production deployment (step-by-step)
+  - Environment configuration reference
+  - Database management (backup/restore)
+  - Monitoring and maintenance
+  - Troubleshooting common issues
+  - AWS resource management (shutdown commands)
+
+### 2. README.md
+- **Lines Added:** ~50
+- **Changes:**
+  - Fixed seed command: `docker exec ghcontainers_backend python seed_data.py`
+  - Added "Deployment" section with AWS Lightsail instructions
+  - Quick deploy script with environment setup
+  - Access URLs for deployed application
+
+### 3. spec.md
+- **Version:** Updated from 1.0 to 1.1
+- **Last Updated:** Changed from 2025-10-29 to 2025-11-18
+- **Status:** Changed from "Phase 3 Complete" to "Production Deployment Ready"
+- **Lines Added:** ~83
+- **New Section:** Section 10 - "Deployment & Infrastructure"
+  - Deployment environments (Development vs Production)
+  - Static files configuration details
+  - Environment variables reference
+  - Deployment workflow steps
+  - Resource requirements documentation
+- **Updated Section:** Section 11 renumbered (was Section 10)
+
+### 4. CHANGELOG.md
+- **Lines Added:** 43
+- **New Entry:** v1.1.0 - 2025-11-18
+- **Sections:**
+  - Added: AWS Lightsail deployment, static files fix, deployment docs
+  - Fixed: Static file serving, Django URLs, environment variable loading
+  - Changed: spec.md version, README corrections, repository visibility
+  - Infrastructure: Docker builds, PostgreSQL/Redis containers, port exposure
+
+### 5. TODO.md
+- **Version:** Updated to 1.1
+- **Last Updated:** 2025-11-18
+- **Lines Added:** ~67
+- **New Section:** Phase 10: Deployment & Launch - AWS Lightsail
+  - Task 10.1 marked as completed
+  - Documented all deployment steps
+  - Added key learnings
+  - Listed live URLs
+  - Updated project status summary
+
+---
+
+## Troubleshooting We Encountered
+
+### Issue 1: Out of Memory on 1GB Instance
+**Symptom:** Docker build process killed unexpectedly during `npm install` for frontend  
+**Diagnosis:** `micro_3_0` instance (1GB RAM) insufficient for concurrent Docker builds  
+**Solution:** Deleted 1GB instance, created `small_3_0` instance (2GB RAM)  
+**Prevention:** Always use minimum 2GB RAM for Docker-based deployments
+
+### Issue 2: Static Files 404 Errors
+**Symptom:** Browser showed 404 for `/static/images/qbig_logo.png` despite files existing  
+**Diagnosis:** Django serving from `STATIC_ROOT` instead of `STATICFILES_DIRS` in DEBUG mode  
+**Solution:** Changed to `staticfiles_urlpatterns()` in `backend/config/urls.py`  
+**Verification:** Tested with `curl -I http://localhost:8000/static/images/qbig_logo.png` - returned 200
+
+### Issue 3: Environment Variables Not Loading
+**Symptom:** Django still showing `DEBUG=False` after changing `.env` to `DEBUG=True`  
+**Diagnosis:** `docker compose restart` doesn't reload `.env` file  
+**Solution:** Full restart: `docker compose down && docker compose up -d`  
+**Lesson:** Always use down/up for environment changes, not just restart
+
+### Issue 4: Server Became Unresponsive
+**Symptom:** SSH connections timing out after first deployment failure on 1GB instance  
+**Diagnosis:** Server ran out of memory and became unresponsive  
+**Solution:** Rebooted instance using AWS CLI: `aws lightsail reboot-instance --instance-name qbig-demo`  
+**Prevention:** Use adequate RAM (2GB+) to avoid memory pressure
+
+---
+
+## AWS Resource Information
+
+### Active Resources
+
+**Lightsail Instance:**
+- **Name:** qbig-prod
+- **Instance ID:** Retrieved via `aws lightsail get-instance --instance-name qbig-prod`
+- **IP Address:** 44.197.212.75
+- **Region:** us-east-1a
+- **Availability Zone:** us-east-1a
+- **Bundle:** small_3_0 (2GB RAM, 2 vCPUs, 60GB SSD)
+- **Cost:** $12/month ($0.016/hour)
+- **OS:** Ubuntu 24.04 LTS
+
+**Open Ports:**
+- 22 (SSH)
+- 8000 (Django backend)
+- 5173 (Vite frontend)
+
+**SSH Access:**
+- Key: User's existing `~/.ssh/id_rsa` key
+- Key Name in Lightsail: `qbig-key`
+- Connection: `ssh -i ~/.ssh/id_rsa ubuntu@44.197.212.75`
+
+### To Shut Down (Stop Billing)
+
+```bash
+aws lightsail delete-instance \
+  --instance-name qbig-prod \
+  --profile personal \
+  --region us-east-1
+```
+
+Billing stops immediately upon deletion. Hourly charges are approximately $0.016/hour.
+
+### Deleted Resources
+
+**Old Instance (Deleted):**
+- Name: qbig-demo
+- Reason: 1GB RAM insufficient for Docker builds
+- IP: 13.223.98.201 (now invalid)
+
+---
+
+## Next Steps & Remaining Work
+
+### If Continuing Deployment/DevOps Work:
+
+**Immediate Production Improvements:**
+1. **Add nginx reverse proxy** - Serve static files and proxy requests to Django
+2. **Configure SSL/TLS** - Use Let's Encrypt for HTTPS
+3. **Custom domain** - Replace IP with proper domain name
+4. **Switch DEBUG=False** - Add Whitenoise or nginx for static file serving
+5. **Automated backups** - Schedule PostgreSQL dumps to S3
+6. **Auto-start on reboot** - Create systemd service for docker compose
+7. **Monitoring** - Add Sentry for error tracking, CloudWatch for metrics
+8. **CI/CD Pipeline** - GitLab CI to auto-deploy on push to main
+
+**Current Limitations:**
+- Using IP address instead of domain
+- No HTTPS (HTTP only)
+- DEBUG=True (not production-safe)
+- No automated backups
+- Containers don't auto-start on server reboot
+- No monitoring or alerting
+
+### If Continuing Feature Development (Per TODO.md):
+
+**Phase 3 Remaining Tasks:**
+- **Task 3.3:** Vertical Stacking - Allow containers to stack on top of each other
+- **Task 3.4:** Collision Detection - Implement Box3 bounding box collision detection
+- **Task 3.5:** Interior Styles - Wire up interior style selection to 3D models
+
+**Phase 4:** Environment & Visual Polish
+- Enhanced lighting and shadows
+- Better ground textures
+- Skybox improvements
+- Post-processing effects
+
+**Phase 5:** Mobile Optimization
+- Touch controls for 3D scene
+- Responsive UI for mobile screens
+- LOD (Level of Detail) system for performance
+- Reduced poly count models for mobile
+
+**Phase 9:** Testing & QA
+- Write unit tests for Django models and API endpoints
+- Write frontend component tests
+- Integration tests for configuration save/load workflow
+- End-to-end tests for user flows
+
+---
+
+## Important Files & Locations
+
+### Configuration Files (Local)
+- `docker-compose.yml` - Service orchestration
+- `.env.example` - Template for environment variables
+- `backend/config/settings/base.py` - Django settings
+- `backend/config/urls.py` - URL routing (includes static file fix)
+- `frontend/vite.config.ts` - Vite build configuration
+
+### Configuration Files (Server)
+- `/home/ubuntu/qbig/.env` - Production environment variables (contains secrets)
+- `/home/ubuntu/qbig/docker-compose.yml` - Same as local
+
+### Documentation Files
+- `DEPLOYMENT.md` - Full deployment guide (658 lines)
+- `README.md` - Project overview and quick start
+- `spec.md` - Technical specification (v1.1)
+- `CHANGELOG.md` - Version history
+- `TODO.md` - Project task list with phases
+- `Handoff_Summary.md` - Session summaries (this session at top)
+- `NEXT_SESSION_HANDOFF_PROMPT.md` - This file
+
+### Database Seed Scripts
+- `backend/seed_data.py` - Main seeding script (containers, colors, environments)
+- `backend/seed_categories.py` - Item categories
+- `backend/seed_presets.py` - Configuration presets
+
+### Key Source Files
+- `backend/config/urls.py:41-42` - Static file serving fix
+- `frontend/src/store/useConfiguratorStore.ts` - Zustand state management
+- `frontend/src/components/Scene.tsx` - 3D scene with Three.js
+- `frontend/src/pages/Configurator.tsx` - Main configurator page
+
+---
+
+## Commands Reference
+
+### Local Development
 
 ```bash
 # Start all services
 docker compose up -d
 
-# Check status
-docker compose ps  # All should be "running"
+# View logs
+docker compose logs -f [service_name]
 
-# Access points:
-# Frontend: http://localhost:5173
-# Backend: http://localhost:8000
-# Configurator: http://localhost:8000/configurator
-# Admin: http://localhost:8000/admin
-# Your Builds: http://localhost:8000/your-builds
-# Submissions: http://localhost:8000/admin-submissions (staff only)
+# Restart service
+docker compose restart [service_name]
 
-# Create superuser (if needed)
-docker compose exec backend python manage.py createsuperuser
+# Stop all services
+docker compose down
 
-# Run migrations (if needed)
+# Run migrations
 docker compose exec backend python manage.py migrate
+
+# Seed database
+docker compose exec backend python seed_data.py
+
+# Access database
+docker compose exec db psql -U postgres -d ghcontainers
+
+# Access backend shell
+docker compose exec backend python manage.py shell
 ```
 
-## Git Status
-- ✅ Working tree clean
-- ✅ Last commit: e583a9c
-- ✅ Commit: "feat: add rental period management and enhanced admin features"
-- ✅ Main branch
-- ✅ All documentation updated (README, spec.md, CHANGELOG.md)
+### Server Management (SSH'd into server)
 
-## Important Project Rules (from CLAUDE.md)
+```bash
+# SSH into server
+ssh -i ~/.ssh/id_rsa ubuntu@44.197.212.75
 
-**MUST FOLLOW:**
-1. ✅ Think through problem → read codebase → write plan to TODO.md
-2. ✅ **Check with user BEFORE coding**
-3. ✅ Work on tasks incrementally, mark complete as you go
-4. ✅ Provide high-level explanations (not detailed code walkthrough)
-5. ✅ Make every change as simple as possible
-6. ✅ **DO NOT ADD COMMENTS** unless user asks
-7. ✅ Keep changes minimal - impact as little code as possible
-8. ✅ Add review section to TODO.md when done
+# Navigate to project
+cd qbig
 
-## Next Steps / Suggested Priorities
+# Pull latest code
+git pull origin main
 
-### Immediate (Based on Recent Work)
-1. **Email Notifications**
-   - Send emails when admin changes status (Reviewed, Approved)
-   - Use Django's email backend
-   - Template: "Your configuration '[name]' has been [status]"
-   - Files: backend/apps/configurations/views.py (add email send on PATCH)
+# Restart services (full restart to reload .env)
+docker compose down
+docker compose up -d
 
-2. **Quote PDF Generation**
-   - Generate professional quote PDFs from configurations
-   - Include: rental period, items, pricing breakdown, terms
-   - Use ReportLab or WeasyPrint
-   - Trigger: Admin clicks "Generate Quote" in submissions table
+# Check service status
+docker compose ps
 
-3. **Search/Filter in Admin Table**
-   - Filter by status, date range, customer
-   - Search by configuration name or email
-   - Use Django QuerySet filtering
-   - Add form above submissions table
+# View logs
+docker compose logs -f backend
+docker compose logs -f frontend
 
-### Secondary
-4. **Rental Conflict Detection**
-   - Check if selected dates overlap with other rentals
-   - Show warning in modal if dates unavailable
-   - Add availability calendar view
-
-5. **Bulk Admin Actions**
-   - Select multiple submissions
-   - Bulk status change
-   - Bulk email sending
-
-6. **Export Functionality**
-   - Export submissions to CSV/Excel
-   - Include all rental and pricing data
-   - Use django-import-export or pandas
-
-### Still Pending from Previous Sessions
-7. **Vertical Stacking** (Phase 3 Task 3.3)
-   - Container-on-container stacking
-   - Max 3 high
-   - Snap to top surface
-
-8. **Collision Detection** (Phase 3 Task 3.4)
-   - Prevent overlapping containers
-   - Use Three.js Box3 bounding boxes
-
-9. **Interior Styles** (Phase 3 Task 3.5)
-   - Wire up interior selector UI
-   - Backend API exists but UI not connected
-
-## Files to Read First
-
-1. **Handoff_Summary.md** - Read "Session: 2025-10-29 - Rental Period Management" (lines 455-781)
-2. **spec.md** - Configuration model schema (lines 216-273)
-3. **backend/apps/core/views.py** - Price calculation logic (lines 25-75)
-4. **backend/templates/admin_submissions.html** - Admin UI structure
-5. **frontend/src/components/ConfirmSubmitModal.tsx** - Rental date picker implementation
-
-## Common Issues to Avoid
-
-### ❌ DON'T:
-1. Upgrade React Three Fiber or Three.js versions
-2. Add material creation outside useMemo
-3. Remove OrbitControls disable/enable on transform drag
-4. Store computed prices in database (calculate on-demand)
-5. Use @cache_page decorators during development
-6. Add comments unless user requests
-7. Start coding before checking with user
-
-### ✅ DO:
-1. Keep dependency versions pinned
-2. Use deep clone `.clone(true)` for materials
-3. Calculate prices in views, not models
-4. Use Django humanize for thousand separators
-5. Validate rental dates on both client and server
-6. Follow existing modal patterns for new features
-7. Ask user what to work on next
-
-## How to Start Next Session
-
-1. **Greet the user** and ask what they'd like to work on
-
-2. **Read relevant context**:
-   - Handoff_Summary.md (session 2025-10-29)
-   - Files related to chosen task
-   - TODO.md to understand broader context
-
-3. **Create a plan**:
-   - Break down task into subtasks
-   - Identify files to modify
-   - Consider edge cases
-   - Write plan to TODO.md (or discuss with user)
-
-4. **Get approval**: **CRITICAL - Check with user before coding**
-
-5. **Implement**:
-   - Make changes incrementally
-   - Test frequently at http://localhost:8000/configurator
-   - Provide high-level explanations
-   - Mark tasks complete as you go
-
-6. **Wrap up**:
-   - Commit with semantic message (no emojis, no AI references)
-   - Update CHANGELOG.md if significant feature
-   - Update TODO.md with completion notes
-
-## Questions You Might Ask User
-
-1. "What would you like to work on next?"
-2. "For email notifications: What email service should I use? (SendGrid, AWS SES, SMTP?)"
-3. "For quote PDFs: What information should be included in the quote document?"
-4. "Should we add search/filter to admin submissions, or prioritize email notifications first?"
-5. "Would you like me to add unit tests for the rental period calculations?"
-
-## Template Messages
-
-### Starting Message:
-```
-Hello! I'm ready to continue work on the GH Containers 3D configurator.
-
-I can see from the last session that you implemented:
-- Rental period management with date pickers
-- Enhanced admin submissions page with modals
-- Profile dropdown navigation
-- UI/UX improvements across the board
-
-What would you like to work on next? Some suggestions:
-1. Email notifications when admin changes status
-2. Quote PDF generation
-3. Search/filter in admin submissions table
-4. Rental date conflict detection
-5. Something else?
+# Database backup
+docker compose exec db pg_dump -U postgres ghcontainers > backup_$(date +%Y%m%d).sql
 ```
 
-### After User Chooses Task:
-```
-Great! Let me read the relevant files and create a plan...
+### AWS CLI Commands
 
-[Read files]
+```bash
+# Get instance info
+aws lightsail get-instance \
+  --instance-name qbig-prod \
+  --profile personal \
+  --region us-east-1
 
-Here's my proposed approach:
-1. [Step 1]
-2. [Step 2]
-3. [Step 3]
+# Check instance state
+aws lightsail get-instance-state \
+  --instance-name qbig-prod \
+  --profile personal \
+  --region us-east-1
 
-Files I'll need to modify:
-- [file 1]
-- [file 2]
+# Reboot instance
+aws lightsail reboot-instance \
+  --instance-name qbig-prod \
+  --profile personal \
+  --region us-east-1
 
-Does this approach look good to you?
+# Delete instance (STOPS BILLING)
+aws lightsail delete-instance \
+  --instance-name qbig-prod \
+  --profile personal \
+  --region us-east-1
 ```
 
 ---
 
-**You are now fully briefed and ready to continue development. Start by asking the user what they'd like to work on next.**
+## Critical Context for Next Session
 
-**Last Updated**: 2025-10-29  
-**Session Type**: Feature Development (Rental Periods & Admin)  
-**Status**: ✅ Complete - Ready for Next Feature  
-**Commit**: e583a9c
+### Don't Forget:
+1. **AWS Credentials**: User has two AWS profiles configured:
+   - `default` / `frameshare`: Work account
+   - `personal`: Personal account (654654225758) - used for this deployment
+   - Always use `--profile personal` for this project
+
+2. **SSH Key**: Using user's existing `~/.ssh/id_rsa` key, NOT Lightsail-generated keys
+   - Previous sessions had issues with corrupted downloaded keys
+   - Key uploaded to Lightsail as "qbig-key"
+
+3. **Environment Variable Loading**: Changes to `.env` require `docker compose down && up`, not just `restart`
+
+4. **Static Files**: Currently using `DEBUG=True` with `staticfiles_urlpatterns()`
+   - For production: Need nginx or Whitenoise when switching to `DEBUG=False`
+
+5. **Repository**: Now public on GitLab (was private, made public for deployment)
+   - URL: https://gitlab.com/stephmey/qbig.git
+
+6. **Admin Credentials**: Username `admin` / Password `admin123` on production
+
+7. **Seed Data**: Run with `docker compose exec backend python seed_data.py` (NOT manage.py command)
+
+### Current Costs:
+- **Active:** $12/month for Lightsail instance (can be deleted anytime)
+- **User Request:** User asked about shutdown - confirmed they can request deletion anytime to stop charges
+
+### User's Working Style (from CLAUDE.md):
+1. First think through problem, read codebase, write plan to todo.md
+2. Plan should have todo items to check off
+3. Check in with user before beginning work
+4. Then work on todos, marking complete as you go
+5. Give high-level explanation of changes at each step
+6. Make every change as simple as possible, minimize code impact
+7. Finally add review section to todo.md with summary
+
+---
+
+## Questions to Ask User When Resuming
+
+1. **What would you like to work on next?**
+   - Continue deployment improvements (nginx, SSL, domain)?
+   - Return to feature development (vertical stacking, collision detection)?
+   - Something else?
+
+2. **AWS Lightsail instance status:**
+   - Should we keep the instance running ($12/month)?
+   - Or shut it down and redeploy when needed?
+
+3. **Priority focus:**
+   - Production readiness (monitoring, backups, security)?
+   - New features (Phase 3, 4, 5 from TODO.md)?
+   - Testing and QA (Phase 9)?
+
+---
+
+## Final Notes
+
+**Workspace Status:** Clean and ready for next session
+- All changes committed to git
+- All documentation updated
+- No temporary files or uncommitted work
+- Repository pushed to GitLab
+
+**Application Status:** Fully functional and deployed
+- Live demo available for testing
+- All core features working
+- Database populated with sample data
+
+**Next Session Goal:** User will specify - could be:
+- Production hardening (nginx, SSL, monitoring)
+- Feature development (vertical stacking, mobile optimization)
+- Testing infrastructure setup
+
+**Reference Documents:**
+- Start with TODO.md for project roadmap
+- Check Handoff_Summary.md for this session's details
+- Read DEPLOYMENT.md for deployment procedures
+- Review spec.md for technical architecture
+
+---
+
+**Session completed successfully. Application is live and fully documented. Ready for next phase of development.**

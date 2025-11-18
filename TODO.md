@@ -1,9 +1,10 @@
 # GH Containers - Implementation TODO List
 
 **Project:** 3D Container Configurator  
-**Version:** 1.0  
-**Last Updated:** 2025-10-28  
-**Estimated Timeline:** 10 weeks (MVP: 6 weeks)
+**Version:** 1.1  
+**Last Updated:** 2025-11-18  
+**Estimated Timeline:** 10 weeks (MVP: 6 weeks)  
+**Current Status:** Production Deployment Complete - Demo Live on AWS Lightsail
 
 ---
 
@@ -2990,6 +2991,70 @@ Database → API → Auth → Save/Submit → Load → Pages → Testing
 
 ---
 
+## PHASE 10: Deployment & Launch - AWS Lightsail
+
+### ✅ Task 10.1: AWS Lightsail Production Deployment [COMPLETED]
+**Priority:** 🔴 Critical  
+**Time:** ⏱️ 3 hours  
+**Completion Date:** 2025-11-18
+
+**Description:** Deploy application to AWS Lightsail for public demo and review
+
+**Completed Work:**
+- ✅ Provisioned AWS Lightsail small_3_0 instance (2GB RAM, 2 CPUs) - $12/month
+- ✅ Installed Docker and Docker Compose v2 on Ubuntu 24.04 LTS
+- ✅ Configured firewall rules (ports 8000, 5173, 22)
+- ✅ Cloned public GitLab repository to instance
+- ✅ Created production .env file with secure secrets
+- ✅ Built Docker images on server (5-10 minute build time)
+- ✅ Started all services (frontend, backend, db, redis)
+- ✅ Ran database migrations and seeded sample data
+- ✅ Created admin superuser (admin / admin123)
+- ✅ Fixed static file serving with staticfiles_urlpatterns
+- ✅ Verified deployment at http://44.197.212.75:8000 and http://44.197.212.75:5173
+
+**Key Learnings:**
+- 1GB RAM instances (micro_3_0) cause out-of-memory during Docker builds
+- Minimum 2GB RAM required for successful deployment
+- Static files require DEBUG=True or proper nginx/whitenoise configuration
+- Environment variables need full container restart (down/up) to reload
+
+**Live Deployment:**
+- **Frontend:** http://44.197.212.75:5173
+- **Backend:** http://44.197.212.75:8000
+- **Admin:** http://44.197.212.75:8000/admin (admin / admin123)
+- **Instance:** qbig-prod (AWS Lightsail us-east-1a)
+
+**Documentation Created:**
+- ✅ DEPLOYMENT.md - Comprehensive 658-line DevOps guide
+- ✅ Updated README.md with deployment quick start
+- ✅ Updated spec.md to v1.1 with infrastructure section
+- ✅ Updated CHANGELOG.md with v1.1.0 release notes
+
+**Acceptance Criteria:**
+- ✅ Application accessible via public IP
+- ✅ All services running and healthy
+- ✅ Database seeded with sample data
+- ✅ Admin panel functional
+- ✅ 3D configurator loads and works
+- ✅ Static files (images, CSS) serving correctly
+- ✅ Comprehensive deployment documentation
+
+---
+
 **End of TODO List**
+
+**Current Project Status (2025-11-18):**
+- **Phase 1-3:** ✅ Complete (Backend, Frontend, 3D Configurator)
+- **Phase 3.5:** ✅ Complete (Configuration Management, Admin Features)
+- **Phase 10:** ✅ Complete (AWS Lightsail Deployment)
+- **Repository:** Public on GitLab (https://gitlab.com/stephmey/qbig.git)
+- **Live Demo:** http://44.197.212.75:8000
+
+**Next Priorities:**
+1. Complete remaining Phase 3 tasks (Vertical Stacking, Collision Detection)
+2. Phase 4: Environment & Visual Polish
+3. Phase 5: Mobile Optimization
+4. Add production-ready features (nginx, SSL, domain)
 
 *Track your progress by checking off tasks as you complete them. Good luck building GH Containers!*
