@@ -1,5 +1,285 @@
 # Session Handoff Summary
 
+## Session: 2025-11-19 - Production Deployment Bug Fixes & Configuration
+
+### Session Goal
+Fix localhost hardcoding issues preventing the deployed AWS Lightsail application from functioning correctly, including iframe redirects, API calls, CSRF errors, and missing 3D model assets.
+
+### Key Accomplishments
+
+#### 1. Fixed Hardcoded Localhost References
+**Problem**: The Django configurator.html template had hardcoded `http://localhost:5173` in the iframe src, causing the production deployment to load localhost instead of the server IP.
+
+**Root Cause Analysis**:
+- `backend/templates/configurator.html` line 18 had hardcoded iframe URL
+- `FRONTEND_URL` environment variable was not being passed to backend container in docker-compose.yml
+- Django couldn't read the variable from .env because it wasn't listed in the environment section
+
+**Solution Implemented**:
+- Added `FRONTEND_URL` setting to `backend/config/settings/base.py:115` that reads from environment variable
+- Updated `backend/apps/core/views.py:22` to pass `frontend_url` context variable to template
+- Changed `backend/templates/configurator.html:18` from hardcoded URL to `{{ frontend_url }}`
+- Added `FRONTEND_URL=${FRONTEND_URL}` to backend service environment in `docker-compose.yml:70`
+- Added `FRONTEND_URL` to `.env.example`
+- Updated server `.env` file with `FRONTEND_URL=http://44.197.212.75:5173`
+
+**Files Modified**:
+- backend/config/settings/base.py
+- backend/apps/core/views.py
+- backend/templates/configurator.html
+- docker-compose.yml
+- .env.example
+
+**Commits**: 06e8eff, 57aa9fe
+
+#### 2. Disabled Cross-Origin-Opener-Policy Header for HTTP
+**Problem**: Browser console showed "Cross-Origin-Opener-Policy header has been ignored, because the URL's origin was untrustworthy" error when navigating from Django login to React app.
+
+**Root Cause**: Django's SecurityMiddleware automatically sets `Cross-Origin-Opener-Policy: same-origin` header. Browsers reject this header when served over HTTP (only accepts over HTTPS or localhost, which are "trustworthy origins").
+
+**Solution**: Added `SECURE_CROSS_ORIGIN_OPENER_POLICY = None` to `backend/config/settings/base.py:18` to disable the COOP header for HTTP deployment.
+
+**Why This Is Correct**: Since the demo deployment uses HTTP (not HTTPS), we need to disable security headers that require trustworthy origins. For production HTTPS deployment, this setting should be removed.
+
+**Files Modified**: backend/config/settings/base.py  
+**Commit**: 97581c8
+
+#### 3. Fixed Frontend API Base URL Hardcoding
+**Problem**: Previous session had fixed some hardcoded localhost URLs but missed several files.
+
+**Files Fixed**:
+- frontend/src/services/configurationService.ts:1
+- frontend/src/services/auth.ts:1
+- frontend/src/components/CategoryItemSelector.tsx:35, 52
+- frontend/src/components/PresetSelector.tsx:23, 37
+
+**Solution**: Changed all instances from `const API_URL = 'http://localhost:8000/api'` to `const API_URL = \`\${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api\``
+
+**Note**: These files still have localhost as fallback defaults, which is correct behavior. The actual value comes from `VITE_API_BASE_URL` environment variable baked into the build.
+
+**Files Modified**: Multiple frontend service and component files  
+**Commit**: 76033e4
+
+#### 4. Fixed CSRF Trusted Origins
+**Problem**: When users tried to save configurations, they received error: `{"detail":"CSRF Failed: Origin checking failed - http://44.197.212.75:5173 does not match any trusted origins."}`
+
+**Root Cause**: `CSRF_TRUSTED_ORIGINS` was hardcoded in `backend/config/settings/base.py:162-166` to only include localhost values.
+
+**Solution**:
+- Changed `CSRF_TRUSTED_ORIGINS` from hardcoded list to read from environment variable using decouple config()
+- Added `CSRF_TRUSTED_ORIGINS=${CSRF_TRUSTED_ORIGINS}` to backend service in `docker-compose.yml:68`
+- Added to `.env.example`
+- Added `CSRF_TRUSTED_ORIGINS=http://44.197.212.75:5173,http://44.197.212.75:8000` to server `.env`
+
+**Files Modified**: 
+- backend/config/settings/base.py
+- docker-compose.yml  
+- .env.example
+
+**Commit**: cdeca2e
+
+#### 5. Fixed Database Seeding Issues
+**Problem**: After multiple container restarts, database was empty (no categories, presets, or items to select in configurator).
+
+**Root Cause**: PostgreSQL data is persisted in Docker volumes, but the seed scripts weren't run after initial deployment.
+
+**Solution**: Re-ran all seed scripts on production server:
+```bash
+docker compose exec backend python seed_data.py
+docker compose exec backend python seed_categories.py
+docker compose exec backend python seed_presets.py
+```
+
+**Result**: Database now has:
+- 5 container types (Bar, Lounge, Food Stand, Info Booth, Table & Chair)
+- 10 color options
+- 4 environments
+- 7 interior styles
+- 4 categories (Containers, Stairs & Access, Decorations, Furniture)
+- 9 prop items
+- 4 configuration presets
+
+#### 6. Fixed 3D Model URLs
+**Problem**: React app crashed with error: `Could not load /https://cdn.example.com/models/bar-container.glb: Unexpected token '<', "<!DOCTYPE "... is not valid JSON)`
+
+**Root Cause**: Database seed scripts created items with fake placeholder URLs:
+- `https://cdn.example.com/models/*.glb` for containers
+- `https://example.com/models/*.glb` for props
+
+**Investigation**: Checked local database and found it uses actual project model files:
+- `/models/container/container1/Cargo%20Container.gltf`
+- `/models/furniture/table-chair/Old_wooden_table_and_chair.gltf`
+
+**Solution**: Updated production database to match local:
+```sql
+UPDATE containers_containertype 
+SET model_url = '/models/container/container1/Cargo%20Container.gltf' 
+WHERE id IN (1,2,3,4);
+
+UPDATE containers_containertype 
+SET model_url = '/models/furniture/table-chair/Old_wooden_table_and_chair.gltf' 
+WHERE id = 5;
+
+UPDATE containers_propitem 
+SET model_url = '/models/container/container1/Cargo%20Container.gltf';
+```
+
+**Result**: 3D models now load correctly from project's `/models/` directory.
+
+#### 7. Fixed Missing Thumbnail Images
+**Problem**: Browser console showed `ERR_NAME_NOT_RESOLVED` for thumbnail URLs like `https://cdn.example.com/thumbnails/bar-container.jpg`
+
+**Solution**: Updated all thumbnails to use inline SVG data URIs with emoji placeholders:
+```sql
+UPDATE containers_containertype 
+SET thumbnail_url = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><text x="50%" y="50%" font-size="100" text-anchor="middle" dominant-baseline="middle">📦</text></svg>' 
+WHERE thumbnail_url LIKE '%cdn.example.com%';
+
+UPDATE containers_propitem 
+SET thumbnail_url = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><text x="50%" y="50%" font-size="100" text-anchor="middle" dominant-baseline="middle">🔧</text></svg>' 
+WHERE thumbnail_url LIKE '%example.com%';
+```
+
+**Result**: Thumbnails now display 📦 emoji for containers and 🔧 emoji for props/furniture.
+
+#### 8. Fixed Item Categorization
+**Problem**: "Table & Chair" item was showing in "Containers" category instead of "Furniture".
+
+**Solution**: 
+```sql
+UPDATE containers_containertype SET category_id = 4 WHERE id = 5;
+```
+(Category ID 4 = Furniture)
+
+**Result**: Table & Chair now appears under Furniture category in the item selector.
+
+### Current State
+
+**Production Deployment Status**: ✅ **FULLY FUNCTIONAL**
+- Live URL: http://44.197.212.75:8000
+- Frontend React app: http://44.197.212.75:5173
+- Admin panel: http://44.197.212.75:8000/admin (admin / admin123)
+
+**Working Features**:
+- ✅ Django login/authentication
+- ✅ Configurator page loads React app in iframe (no localhost redirect)
+- ✅ Items load in category selector (Containers, Furniture, Stairs & Access, Decorations)
+- ✅ Preset configurations available (L-Shape, 2x2 Grid, Staircase, Single Row)
+- ✅ 3D models load and render in scene
+- ✅ Can add containers to 3D scene
+- ✅ Can save configurations (CSRF working)
+- ✅ Thumbnail images display with emoji placeholders
+
+**Known Limitations**:
+- Using HTTP instead of HTTPS (demo/development deployment)
+- Tailwind CDN used instead of PostCSS build (console warning but not an error)
+- Limited 3D models available (only container and table/chair models exist)
+- No SSL/TLS certificate
+- Using IP address instead of domain name
+- DEBUG=True (not production-safe but needed for static file serving without nginx)
+
+### Technical Decisions Made
+
+1. **Environment Variable Strategy**: All deployment-specific configurations (FRONTEND_URL, CSRF_TRUSTED_ORIGINS, CORS_ALLOWED_ORIGINS) now use environment variables instead of hardcoded values. This makes the codebase environment-agnostic.
+
+2. **COOP Header Disabled**: For HTTP deployment, we disabled Cross-Origin-Opener-Policy header because browsers reject it on non-HTTPS origins. This is acceptable for demo but should be re-enabled for production HTTPS deployment.
+
+3. **Emoji Placeholders**: Used inline SVG data URIs with emoji for missing thumbnails instead of trying to source placeholder images. This avoids external dependencies and works immediately.
+
+4. **Model URL Strategy**: Updated database to use local project model files (in `/models/` directory) instead of external CDN URLs. This makes the app self-contained.
+
+5. **Docker Compose Environment Variables**: All new settings must be added to both:
+   - `backend/config/settings/base.py` (using decouple `config()`)
+   - `docker-compose.yml` backend service environment section
+   - `.env.example` for documentation
+   Otherwise Django cannot read them from the `.env` file.
+
+### Debugging Approach That Worked
+
+**Problem-Solving Process**:
+1. Checked browser console for specific errors
+2. Verified Django settings actually loaded: `docker compose exec backend python -c "from django.conf import settings; print(settings.FRONTEND_URL)"`
+3. Checked server `.env` file has the variable
+4. Realized docker-compose.yml wasn't passing it to container
+5. Fixed and verified with full restart (docker compose down && up)
+
+**Key Lesson**: When adding new Django settings from environment variables, you MUST add them to docker-compose.yml environment section, not just .env file.
+
+### Files Modified This Session
+
+**Backend Code**:
+- backend/config/settings/base.py (added FRONTEND_URL, SECURE_CROSS_ORIGIN_OPENER_POLICY, made CSRF_TRUSTED_ORIGINS configurable)
+- backend/apps/core/views.py (pass frontend_url to template)
+- backend/templates/configurator.html (use {{ frontend_url }} instead of hardcoded URL)
+
+**Frontend Code**:
+- frontend/src/services/configurationService.ts
+- frontend/src/services/auth.ts
+- frontend/src/components/CategoryItemSelector.tsx
+- frontend/src/components/PresetSelector.tsx
+
+**Infrastructure**:
+- docker-compose.yml (added FRONTEND_URL and CSRF_TRUSTED_ORIGINS to backend environment)
+- .env.example (documented new variables)
+
+**Database**:
+- containers_containertype table (model_url, thumbnail_url, category_id)
+- containers_propitem table (model_url, thumbnail_url)
+
+### AWS Resources
+
+**Active Lightsail Instance**:
+- Name: qbig-prod
+- IP: 44.197.212.75
+- Region: us-east-1a
+- Bundle: small_3_0 (2GB RAM, 2 vCPUs, 60GB SSD)
+- Cost: $12/month
+- OS: Ubuntu 24.04 LTS
+
+**Server .env Configuration**:
+```
+FRONTEND_URL=http://44.197.212.75:5173
+VITE_API_BASE_URL=http://44.197.212.75:8000
+CSRF_TRUSTED_ORIGINS=http://44.197.212.75:5173,http://44.197.212.75:8000
+CORS_ALLOWED_ORIGINS=http://44.197.212.75:5173,http://44.197.212.75:3000,http://localhost:5173
+```
+
+### Next Steps
+
+**Immediate Production Improvements Needed**:
+1. **SSL/TLS Certificate**: Use Let's Encrypt for HTTPS
+2. **Domain Name**: Point proper domain to IP (instead of using raw IP)
+3. **Switch DEBUG=False**: Add nginx or Whitenoise for static file serving
+4. **Re-enable COOP**: Remove `SECURE_CROSS_ORIGIN_OPENER_POLICY = None` after HTTPS setup
+5. **Proper Tailwind Build**: Replace CDN with PostCSS plugin
+6. **Automated Backups**: Schedule PostgreSQL dumps to S3
+7. **Monitoring**: Add Sentry for error tracking
+8. **CI/CD Pipeline**: Auto-deploy on push to main
+
+**Feature Development (from TODO.md)**:
+- Phase 3.3: Vertical stacking of containers
+- Phase 3.4: Collision detection
+- Phase 3.5: Interior styles integration
+- Phase 4: Environment & visual polish
+- Phase 5: Mobile optimization
+- Phase 9: Testing & QA
+
+**Content/Asset Needs**:
+- Upload more 3D models to `/models/` directory
+- Create proper thumbnail images (replace emoji placeholders)
+- Add more container types and props to database
+
+### Commit History This Session
+```
+cdeca2e fix: make CSRF_TRUSTED_ORIGINS configurable via environment variable
+57aa9fe fix: add FRONTEND_URL to backend environment variables in docker-compose
+06e8eff fix: use FRONTEND_URL environment variable in configurator iframe
+97581c8 fix: disable Cross-Origin-Opener-Policy header for HTTP deployment
+76033e4 fix: use environment variable for API base URL instead of hardcoded localhost
+```
+
+---
+
 ## Session: 2025-11-18 - AWS Lightsail Production Deployment
 
 ### Session Goal

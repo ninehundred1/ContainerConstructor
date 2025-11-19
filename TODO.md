@@ -1,10 +1,10 @@
 # GH Containers - Implementation TODO List
 
 **Project:** 3D Container Configurator  
-**Version:** 1.1  
-**Last Updated:** 2025-11-18  
+**Version:** 1.2  
+**Last Updated:** 2025-11-19  
 **Estimated Timeline:** 10 weeks (MVP: 6 weeks)  
-**Current Status:** Production Deployment Complete - Demo Live on AWS Lightsail
+**Current Status:** Production Deployment Functional - All Core Features Working on AWS Lightsail
 
 ---
 
@@ -3040,21 +3040,110 @@ Database → API → Auth → Save/Submit → Load → Pages → Testing
 - ✅ Static files (images, CSS) serving correctly
 - ✅ Comprehensive deployment documentation
 
+### ✅ Task 10.2: Production Deployment Bug Fixes [COMPLETED]
+**Priority:** 🔴 Critical  
+**Time:** ⏱️ 2 hours  
+**Completion Date:** 2025-11-19
+
+**Description:** Fix localhost hardcoding issues, CSRF errors, and missing assets preventing deployed application from functioning correctly
+
+**Issues Fixed:**
+1. ✅ **Hardcoded Localhost in Iframe**: configurator.html had `http://localhost:5173` in iframe src
+   - Added FRONTEND_URL environment variable to settings
+   - Updated view to pass frontend_url to template
+   - Modified template to use {{ frontend_url }} variable
+   - Added to docker-compose.yml environment section
+
+2. ✅ **Cross-Origin-Opener-Policy Error**: Browser rejected COOP header over HTTP
+   - Added `SECURE_CROSS_ORIGIN_OPENER_POLICY = None` to disable for HTTP deployment
+   - Documented that this should be re-enabled for HTTPS
+
+3. ✅ **CSRF Trusted Origins**: Saving configurations failed with CSRF error
+   - Made CSRF_TRUSTED_ORIGINS configurable via environment variable
+   - Added to docker-compose.yml and .env
+
+4. ✅ **Empty Database**: Items not appearing after container restarts
+   - Re-ran all seed scripts (seed_data.py, seed_categories.py, seed_presets.py)
+   - Database now has 5 containers, 10 colors, 4 categories, 9 props, 4 presets
+
+5. ✅ **Fake 3D Model URLs**: Models crashed with cdn.example.com errors
+   - Updated all model_url fields to use local `/models/` directory files
+   - Containers use `/models/container/container1/Cargo%20Container.gltf`
+   - Table/chair uses `/models/furniture/table-chair/Old_wooden_table_and_chair.gltf`
+
+6. ✅ **Missing Thumbnail Images**: Broken image links to cdn.example.com
+   - Replaced with inline SVG data URIs containing emoji (📦 for containers, 🔧 for props)
+
+7. ✅ **Item Categorization**: Table & Chair was in wrong category
+   - Moved from "Containers" to "Furniture" category
+
+**Key Technical Lesson:**
+When adding Django settings from environment variables, you MUST add them to THREE places:
+1. `backend/config/settings/base.py` (using decouple `config()`)
+2. `docker-compose.yml` backend service environment section
+3. `.env.example` for documentation
+
+Otherwise Django cannot read them from the `.env` file even if they exist there.
+
+**Verification:**
+- ✅ Login works at http://44.197.212.75:8000
+- ✅ Configurator loads React app (no localhost redirect)
+- ✅ Items appear in category selectors
+- ✅ 3D models load and render
+- ✅ Can add containers to scene
+- ✅ Can save configurations (CSRF working)
+- ✅ Thumbnails display correctly
+
+**Server .env Configuration:**
+```
+FRONTEND_URL=http://44.197.212.75:5173
+CSRF_TRUSTED_ORIGINS=http://44.197.212.75:5173,http://44.197.212.75:8000
+VITE_API_BASE_URL=http://44.197.212.75:8000
+CORS_ALLOWED_ORIGINS=http://44.197.212.75:5173,http://44.197.212.75:3000,http://localhost:5173
+```
+
+**Commits:**
+- cdeca2e: fix CSRF_TRUSTED_ORIGINS configurable
+- 57aa9fe: fix FRONTEND_URL in docker-compose
+- 06e8eff: fix configurator iframe URL
+- 97581c8: disable COOP header for HTTP
+- 76033e4: fix frontend API base URL
+
 ---
 
 **End of TODO List**
 
-**Current Project Status (2025-11-18):**
+**Current Project Status (2025-11-19):**
 - **Phase 1-3:** ✅ Complete (Backend, Frontend, 3D Configurator)
 - **Phase 3.5:** ✅ Complete (Configuration Management, Admin Features)
-- **Phase 10:** ✅ Complete (AWS Lightsail Deployment)
+- **Phase 10:** ✅ Complete (AWS Lightsail Deployment + Production Bug Fixes)
 - **Repository:** Public on GitLab (https://gitlab.com/stephmey/qbig.git)
-- **Live Demo:** http://44.197.212.75:8000
+- **Live Demo:** http://44.197.212.75:8000 - **FULLY FUNCTIONAL**
+- **Version:** 1.2
+
+**Working Features on Production:**
+- ✅ User authentication (login/logout/signup)
+- ✅ 3D configurator with item selection
+- ✅ Container placement and manipulation
+- ✅ Color selection and environment switching
+- ✅ Configuration save/load/submit
+- ✅ Admin submissions dashboard
+- ✅ Preset configurations
+
+**Known Limitations:**
+- Using HTTP instead of HTTPS (demo deployment)
+- DEBUG=True (requires nginx for production)
+- Limited 3D models (only container and table/chair)
+- Emoji placeholder thumbnails
+- No SSL certificate
+- IP address instead of domain
 
 **Next Priorities:**
-1. Complete remaining Phase 3 tasks (Vertical Stacking, Collision Detection)
-2. Phase 4: Environment & Visual Polish
-3. Phase 5: Mobile Optimization
-4. Add production-ready features (nginx, SSL, domain)
+1. **Production Hardening**: SSL/TLS, nginx, domain name, DEBUG=False
+2. **Content**: Add more 3D models and proper thumbnails
+3. **Features**: Complete Phase 3 tasks (vertical stacking, collision detection)
+4. Phase 4: Environment & Visual Polish
+5. Phase 5: Mobile Optimization
+6. Phase 9: Testing & QA
 
 *Track your progress by checking off tasks as you complete them. Good luck building GH Containers!*
