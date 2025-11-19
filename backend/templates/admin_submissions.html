@@ -178,7 +178,7 @@ async function changeStatus(newStatus) {
     if (!currentStatusConfigId) return;
     
     try {
-        const response = await fetch(`/api/configurations/${currentStatusConfigId}/`, {
+        const response = await fetch(`/api/configurations/${currentStatusConfigId}/update_status/`, {
             method: 'PATCH',
             headers: {
                 'Content-Type': 'application/json',
