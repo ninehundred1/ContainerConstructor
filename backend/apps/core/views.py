@@ -3,6 +3,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
+from django.conf import settings
 from apps.accounts.models import User
 from apps.configurations.models import Configuration
 from apps.containers.models import ContainerType
@@ -18,7 +19,7 @@ def about_view(request):
 
 @login_required
 def configurator_view(request):
-    return render(request, 'configurator.html')
+    return render(request, 'configurator.html', {'frontend_url': settings.FRONTEND_URL})
 
 
 @login_required

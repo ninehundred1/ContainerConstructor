@@ -15,7 +15,7 @@
     }
 </style>
 <div style="height: calc(100vh - 72px);">
-    <iframe src="http://localhost:5173{{ request.get_full_path|slice:'13:' }}" 
+    <iframe src="{{ frontend_url }}{{ request.get_full_path|slice:'13:' }}" 
             class="w-full h-full border-0"
             title="3D Container Configurator"></iframe>
 </div>
