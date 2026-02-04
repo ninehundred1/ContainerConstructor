@@ -1,150 +1,152 @@
-# Qbig - 3D Container Configurator
+# 3D Container Configurator
 
-A modern 3D web application for designing and visualizing custom shipping container configurations.
+A web application for designing and visualizing custom shipping container configurations in real-time 3D. Built for commercial use cases such as pop-up bars, food markets, outdoor events, retail spaces, and exhibitions.
+
+Users can place, rotate, and customize containers in a 3D scene, apply colors and interior styles, add furniture and accessories, and submit their designs for pricing quotes.
+
+![Landing page](screenshots/sh0.png)
+
+![3D Configurator with live pricing](screenshots/Sh1.png)
+
+![Saved builds overview](screenshots/sh2.png)
+
+![Admin submissions dashboard](screenshots/sh3.png)
 
 ## Features
 
-- Real-time 3D visualization with React Three Fiber
-- Interactive container placement and rotation
-- Multiple environment presets (Beachside, Park & Garden, Night City, Studio White)
-- PBR ground textures with realistic lighting
-- Live pricing calculation
-- Save and share configurations
+- Interactive 3D scene built with Three.js and React Three Fiber
+- Place, rotate, and stack shipping containers with transform controls and collision detection
 - Category-based item browser (Containers, Furniture, Stairs & Access, Decorations)
+- Color and interior style customization applied in real-time
+- Environment presets with PBR ground textures and HDRI lighting (Beachside, Park & Garden, Night City, Studio White)
+- Preset layouts for quick-start configurations
+- Live pricing calculation with itemized cost breakdowns
+- Save, load, and share configurations
+- Submit configurations for admin review and quote generation
+- Admin panel for managing submissions, updating statuses, and handling inventory
+- JWT-based authentication with user accounts
 
 ## Tech Stack
 
-- **Backend:** Django 5.1, Django REST Framework, PostgreSQL
-- **Frontend:** React 18, TypeScript, Vite, Zustand
-- **3D:** Three.js, React Three Fiber, GLTF models
-- **Infrastructure:** Docker, Docker Compose
+**Frontend:** React 18, TypeScript, Vite, Three.js / React Three Fiber, Zustand, Tailwind CSS, React Router, TanStack Query, React Hook Form + Zod
+
+**Backend:** Django 5.1, Django REST Framework, PostgreSQL 16, Redis 7, JWT authentication (simplejwt), drf-spectacular (API docs)
+
+**Infrastructure:** Docker, Docker Compose
 
 ## Getting Started
 
 ### Prerequisites
 
-- Docker & Docker Compose
+- Docker and Docker Compose
 - Git
 
-### Installation
+### Setup
 
 1. Clone the repository:
+
 ```bash
-git clone https://gitlab.com/stephmey/qbig.git
-cd qbig
+git clone <repo-url>
+cd GHContainers
 ```
 
-2. Create `.env` file in the root directory:
+2. Copy the example environment file and adjust as needed:
+
 ```bash
-# Django
-DJANGO_SECRET_KEY=your-secret-key-here
-DJANGO_DEBUG=True
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-
-# Database
-POSTGRES_DB=ghcontainers
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_HOST=db
-POSTGRES_PORT=5432
-
-# Redis
-REDIS_URL=redis://redis:6379/0
-CELERY_BROKER_URL=redis://redis:6379/0
-CELERY_RESULT_BACKEND=redis://redis:6379/0
-
-# Frontend
-VITE_API_BASE_URL=http://localhost:8000
-VITE_CDN_URL=http://localhost:8000
-
-# CORS
-CORS_ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
-PYTHONUNBUFFERED=1
-WATCHFILES_FORCE_POLLING=true
+cp .env.example .env
 ```
 
 3. Start the application:
+
 ```bash
 docker compose up -d
 ```
 
-4. Run migrations and seed data:
+4. Run migrations and seed the database:
+
 ```bash
-docker exec ghcontainers_backend python manage.py migrate
-docker exec ghcontainers_backend python seed_data.py
+docker compose exec -T backend python manage.py migrate
+docker compose exec -T backend python seed_data.py
 ```
 
 5. Create a superuser:
+
 ```bash
-docker exec -it ghcontainers_backend python manage.py createsuperuser
+docker compose exec -it backend python manage.py createsuperuser
 ```
 
 6. Access the application:
+
 - Frontend: http://localhost:5173
-- Backend: http://localhost:8000
-- Admin: http://localhost:8000/admin
+- Backend API: http://localhost:8000
+- Admin panel: http://localhost:8000/admin
+- API docs: http://localhost:8000/api/docs/
+
+### Makefile Commands
+
+A Makefile is included for common operations:
+
+```
+make build          # Build Docker images
+make up             # Start services
+make down           # Stop services
+make migrate        # Run database migrations
+make test           # Run tests
+make lint-backend   # Lint backend code
+make db-reset       # Reset the database
+make rebuild        # Full clean rebuild
+```
 
 ## Project Structure
 
 ```
-qbig/
-├── backend/          # Django application
-│   ├── apps/         # Django apps
-│   ├── templates/    # Django templates
-│   └── static/       # Static assets
-├── frontend/         # React application
-│   ├── src/          # Source code
-│   └── public/       # Public assets (models, textures)
-└── docker-compose.yml
+GHContainers/
+├── backend/
+│   ├── apps/
+│   │   ├── accounts/        # User authentication and profiles
+│   │   ├── configurations/  # Saved configurations and presets
+│   │   ├── containers/      # Container types, props, colors, environments
+│   │   ├── core/            # Shared utilities
+│   │   └── quotes/          # Quote generation and status tracking
+│   ├── config/
+│   │   └── settings/        # Django settings (base, development, production)
+│   ├── requirements/        # Python dependencies (base, dev, production)
+│   ├── entrypoint.sh        # Container startup script
+│   └── seed_data.py         # Database seeding
+├── frontend/
+│   ├── src/
+│   │   ├── components/      # React components (Scene, UI panels, modals)
+│   │   ├── pages/           # Configurator, YourBuilds, Admin views
+│   │   ├── stores/          # Zustand state management
+│   │   ├── services/        # API client (Axios)
+│   │   └── types/           # TypeScript type definitions
+│   └── public/
+│       ├── models/          # GLTF 3D models and textures
+│       └── textures/        # PBR ground textures and HDRIs
+├── docker/
+│   └── postgres/
+│       └── init.sql         # PostgreSQL initialization
+├── docker-compose.yml
+├── Makefile
+└── DEPLOYMENT.md
 ```
+
+## Configuration Workflow
+
+1. Open the configurator and start from a preset or build from scratch
+2. Add containers, furniture, stairs, and decorations from the item browser
+3. Position and rotate items in the 3D scene
+4. Customize colors and interior styles
+5. Select an environment preset for the scene backdrop
+6. Save the configuration
+7. Submit for review with comments and rental dates
+8. Admin reviews the submission and generates a pricing quote
 
 ## Deployment
 
-### AWS Lightsail
+The application can be deployed to any server that supports Docker. See [DEPLOYMENT.md](DEPLOYMENT.md) for a detailed guide using AWS Lightsail.
 
-The application can be deployed to AWS Lightsail for review/demo purposes.
-
-**Requirements:**
-- Minimum 2GB RAM instance (small_3_0 or higher)
-- Ports 8000 and 5173 open
-- Docker and Docker Compose installed
-
-**Quick Deploy:**
-```bash
-# SSH into your instance
-ssh ubuntu@YOUR_IP
-
-# Install Docker
-sudo apt-get update
-sudo apt-get install -y docker.io docker-compose-v2 git
-sudo usermod -aG docker ubuntu
-
-# Clone and deploy
-git clone https://gitlab.com/stephmey/qbig.git
-cd qbig
-
-# Create .env (update IP address)
-cat > .env << 'EOF'
-DJANGO_SECRET_KEY=$(openssl rand -hex 32)
-DJANGO_DEBUG=True
-DJANGO_ALLOWED_HOSTS=YOUR_IP,localhost
-DJANGO_SETTINGS_MODULE=config.settings
-POSTGRES_DB=ghcontainers
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=$(openssl rand -hex 16)
-POSTGRES_HOST=db
-VITE_API_BASE_URL=http://YOUR_IP:8000
-CORS_ALLOWED_ORIGINS=http://YOUR_IP:5173
-EOF
-
-# Start services
-docker compose up -d
-
-# Seed database
-docker compose exec -T backend python seed_data.py
-```
-
-Access at http://YOUR_IP:8000 (backend) and http://YOUR_IP:5173 (frontend)
+Minimum requirements: 2GB RAM, 2 CPUs, 20GB storage.
 
 ## License
 
